@@ -15,6 +15,8 @@ import org.jellyfin.androidtv.BuildConfig
 import org.jellyfin.androidtv.auth.repository.ServerRepository
 import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.auth.repository.UserRepositoryImpl
+import org.jellyfin.androidtv.background.BackgroundActivityController
+import org.jellyfin.androidtv.background.BackgroundNetworkGate
 import org.jellyfin.androidtv.data.eventhandling.SocketHandler
 import org.jellyfin.androidtv.data.model.DataRefreshService
 import org.jellyfin.androidtv.data.repository.CustomMessageRepository
@@ -79,7 +81,9 @@ val defaultDeviceInfo = named("defaultDeviceInfo")
 val appModule = module {
 	// SDK
 	single(defaultDeviceInfo) { androidDevice(get()) }
-	single { OkHttpFactory() }
+	single { BackgroundActivityController(androidContext()) }
+	single { BackgroundNetworkGate(get<BackgroundActivityController>().policy) }
+	single { OkHttpFactory(get<BackgroundNetworkGate>().client) }
 	single { HttpClientOptions() }
 	single {
 		createJellyfin {

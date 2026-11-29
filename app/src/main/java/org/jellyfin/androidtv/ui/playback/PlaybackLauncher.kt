@@ -57,7 +57,10 @@ class PlaybackLauncher(
 
 			if (items.isEmpty()) return
 
-			if (userPreferences[UserPreferences.useExternalPlayer] && items.all { it.supportsExternalPlayer }) {
+			val allowExternalPlayer = !userPreferences[UserPreferences.disableBackgroundActivity] &&
+				userPreferences[UserPreferences.useExternalPlayer] &&
+				items.all { it.supportsExternalPlayer }
+			if (allowExternalPlayer) {
 				context.startActivity(ActivityDestinations.externalPlayer(context, position?.milliseconds ?: Duration.ZERO))
 			} else if (userPreferences[UserPreferences.playbackRewriteVideoEnabled]) {
 				val destination = Destinations.videoPlayerNew(position)

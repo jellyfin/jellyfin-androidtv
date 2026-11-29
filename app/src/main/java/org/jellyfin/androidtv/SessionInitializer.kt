@@ -8,6 +8,7 @@ import androidx.startup.Initializer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.auth.repository.SessionRepository
+import org.jellyfin.androidtv.background.BackgroundActivityController
 import org.jellyfin.androidtv.di.KoinInitializer
 
 @Suppress("unused")
@@ -16,6 +17,8 @@ class SessionInitializer : Initializer<Unit> {
 		val koin = AppInitializer.getInstance(context)
 			.initializeComponent(KoinInitializer::class.java)
 			.koin
+
+		if (!koin.get<BackgroundActivityController>().canUseNetwork) return
 
 		// Restore system session
 		ProcessLifecycleOwner.get().lifecycleScope.launch(Dispatchers.IO) {

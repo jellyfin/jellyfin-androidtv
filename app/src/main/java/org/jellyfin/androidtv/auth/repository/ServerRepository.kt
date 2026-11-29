@@ -1,13 +1,16 @@
 package org.jellyfin.androidtv.auth.repository
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.auth.model.AuthenticationStoreServer
 import org.jellyfin.androidtv.auth.model.ConnectedState
@@ -16,6 +19,7 @@ import org.jellyfin.androidtv.auth.model.Server
 import org.jellyfin.androidtv.auth.model.ServerAdditionState
 import org.jellyfin.androidtv.auth.model.UnableToConnectState
 import org.jellyfin.androidtv.auth.store.AuthenticationStore
+import org.jellyfin.androidtv.background.BackgroundActivityController
 import org.jellyfin.androidtv.util.sdk.toServer
 import org.jellyfin.sdk.Jellyfin
 import org.jellyfin.sdk.api.client.ApiClient
@@ -62,6 +66,7 @@ interface ServerRepository {
 class ServerRepositoryImpl(
 	private val jellyfin: Jellyfin,
 	private val authenticationStore: AuthenticationStore,
+	private val backgroundActivity: BackgroundActivityController,
 ) : ServerRepository {
 	// State
 	private val _storedServers = MutableStateFlow(emptyList<Server>())
@@ -84,13 +89,26 @@ class ServerRepositoryImpl(
 	override suspend fun loadDiscoveryServers() {
 		val servers = mutableListOf<Server>()
 
-		jellyfin.discovery
-			.discoverLocalServers()
-			.map(ServerDiscoveryInfo::toServer)
-			.collect { server ->
-				servers += server
-				_discoveredServers.emit(servers.toList())
+		if (!backgroundActivity.policy.allowsForegroundWork()) return
+		coroutineScope {
+			val discovery = launch {
+				jellyfin.discovery.discoverLocalServers()
+					.map(ServerDiscoveryInfo::toServer)
+					.collect { server ->
+						servers += server
+						_discoveredServers.emit(servers.toList())
+					}
 			}
+			val stopObserver = launch {
+				backgroundActivity.foregroundWorkAllowed.first { !it }
+				discovery.cancel()
+			}
+			try {
+				discovery.join()
+			} finally {
+				stopObserver.cancel()
+			}
+		}
 	}
 
 	override fun setCurrentServer(server: Server?) {

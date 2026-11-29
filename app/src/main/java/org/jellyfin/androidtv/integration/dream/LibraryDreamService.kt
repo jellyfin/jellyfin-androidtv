@@ -2,6 +2,7 @@ package org.jellyfin.androidtv.integration.dream
 
 import android.service.dreams.DreamService
 import org.jellyfin.androidtv.integration.dream.composable.DreamHost
+import org.jellyfin.androidtv.preference.UserPreferences
 
 /**
  * An Android [DreamService] (screensaver) that shows TV series and movies from all libraries.
@@ -11,6 +12,11 @@ import org.jellyfin.androidtv.integration.dream.composable.DreamHost
 class LibraryDreamService : DreamServiceCompat() {
 	override fun onAttachedToWindow() {
 		super.onAttachedToWindow()
+
+		if (UserPreferences(this)[UserPreferences.disableBackgroundActivity]) {
+			finish()
+			return
+		}
 
 		isInteractive = false
 		isFullscreen = true

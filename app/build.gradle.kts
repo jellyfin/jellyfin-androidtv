@@ -176,6 +176,9 @@ dependencies {
 	// Licenses
 	implementation(libs.aboutlibraries)
 
+	// Network
+	implementation(libs.okhttp.client)
+
 	// Logging
 	implementation(libs.timber)
 	implementation(libs.slf4j.timber)
@@ -184,6 +187,7 @@ dependencies {
 	coreLibraryDesugaring(libs.android.desugar)
 
 	// Testing
+	testImplementation(libs.okhttp.mockwebserver)
 	testImplementation(libs.kotest.runner.junit5)
 	testImplementation(libs.kotest.assertions)
 	testImplementation(libs.mockk)

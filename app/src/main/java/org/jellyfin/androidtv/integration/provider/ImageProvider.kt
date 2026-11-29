@@ -6,6 +6,8 @@ import android.content.ContentValues
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
 import coil3.ImageLoader
 import coil3.request.ErrorResult
@@ -16,6 +18,7 @@ import coil3.toBitmap
 import kotlinx.coroutines.runBlocking
 import org.jellyfin.androidtv.BuildConfig
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.background.BackgroundActivityController
 import org.jellyfin.androidtv.util.AndroidVersion
 import org.koin.android.ext.android.inject
 import timber.log.Timber
@@ -24,6 +27,7 @@ import java.io.IOException
 
 class ImageProvider : ContentProvider() {
 	private val imageLoader by inject<ImageLoader>()
+	private val backgroundActivity by inject<BackgroundActivityController>()
 
 	override fun onCreate(): Boolean = true
 
@@ -63,15 +67,20 @@ class ImageProvider : ContentProvider() {
 			try {
 				ParcelFileDescriptor.AutoCloseOutputStream(output).use { stream ->
 					val context = requireNotNull(context)
-					val result = runBlocking {
-						imageLoader.execute(ImageRequest.Builder(context).apply {
-							data(source)
-							allowHardware(false)
-							error(R.drawable.placeholder_icon)
-						}.build())
+					val bitmap = if (backgroundActivity.enabled) {
+						// Serve a local placeholder without touching Coil/network when background activity is disabled.
+						requireNotNull(ContextCompat.getDrawable(context, R.drawable.placeholder_icon)).toBitmap()
+					} else {
+						val result = runBlocking {
+							imageLoader.execute(ImageRequest.Builder(context).apply {
+								data(source)
+								allowHardware(false)
+								error(R.drawable.placeholder_icon)
+							}.build())
+						}
+						if (result is ErrorResult) Timber.w(result.throwable, "Unable to load image $source")
+						requireNotNull(result.image).toBitmap()
 					}
-					if (result is ErrorResult) Timber.w(result.throwable, "Unable to load image $source")
-					val bitmap = requireNotNull(result.image).toBitmap()
 
 					@Suppress("DEPRECATION")
 					val format = if (AndroidVersion.isAtLeastR) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP

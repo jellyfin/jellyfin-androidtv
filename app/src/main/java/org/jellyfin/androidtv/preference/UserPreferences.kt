@@ -322,6 +322,11 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		 * Integrate with androidx.tvprovider for the Android TV home screen.
 		 */
 		var tvProviderEnabled = booleanPreference("tv_provider_enabled", true)
+
+		/**
+		 * Restrict background server and WebSocket activity after leaving the app or turning off the screen.
+		 */
+		var disableBackgroundActivity = booleanPreference("disable_background_activity", false)
 	}
 
 	init {

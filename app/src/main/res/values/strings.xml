@@ -699,4 +699,6 @@
     <string name="truehd">TrueHD</string>
     <string name="eac3_atmos">DD+ Atmos</string>
     <string name="truehd_atmos">TrueHD Atmos</string>
+    <string name="disable_background_activity">Disable background activity</string>
+    <string name="disable_background_activity_description">Allow server access for about one minute after leaving Jellyfin or turning off the screen, then stop it. Access resumes automatically when Jellyfin enters the foreground.</string>
 </resources>

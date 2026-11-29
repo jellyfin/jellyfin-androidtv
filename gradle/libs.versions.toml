@@ -39,6 +39,7 @@ kotlinx-serialization = "1.13.0"
 libass-android = "0.5.1"
 markwon = "4.6.2"
 mockk = "1.14.12"
+okhttp = "5.3.2"
 slf4j-timber = "0.0.4"
 timber = "5.0.1"
 
@@ -120,6 +121,7 @@ acra-toast = { module = "ch.acra:acra-toast", version.ref = "acra" }
 
 # Libraries
 aboutlibraries = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutlibraries" }
+okhttp-client = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 
 # Logging
 slf4j-timber = { module = "io.github.unveloper:slf4j-timber", version.ref = "slf4j-timber" }
@@ -129,6 +131,7 @@ timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
 android-desugar = { module = "com.android.tools:desugar_jdk_libs", version.ref = "android-desugar" }
 
 # Test utilities
+okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "okhttp" }
 kotest-runner-junit5 = { module = "io.kotest:kotest-runner-junit5", version.ref = "kotest" }
 kotest-assertions = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }

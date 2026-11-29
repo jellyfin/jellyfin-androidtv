@@ -14,6 +14,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.BuildConfig
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.background.BackgroundActivityController
 import org.jellyfin.androidtv.data.repository.ItemRepository
 import org.jellyfin.androidtv.integration.provider.ImageProvider
 import org.jellyfin.androidtv.util.ImageHelper
@@ -55,6 +56,8 @@ class MediaContentProvider : ContentProvider(), KoinComponent {
 		selectionArgs: Array<String>?,
 		sortOrder: String?
 	): Cursor? {
+		val backgroundActivity by inject<BackgroundActivityController>()
+		if (!backgroundActivity.canUseNetwork) return MatrixCursor(projection ?: arrayOf(BaseColumns._ID))
 		Timber.d("Query: %s", uri)
 
 		when (uriMatcher.match(uri)) {

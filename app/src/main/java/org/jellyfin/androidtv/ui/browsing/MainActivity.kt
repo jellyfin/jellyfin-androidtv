@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.androidtv.auth.repository.UserRepository
+import org.jellyfin.androidtv.background.BackgroundActivityController
 import org.jellyfin.androidtv.integration.LeanbackChannelWorker
 import org.jellyfin.androidtv.ui.InteractionTrackerViewModel
 import org.jellyfin.androidtv.ui.background.AppBackground
@@ -78,6 +79,12 @@ class MainActivity : FragmentActivity() {
 		}
 	}
 
+	override fun onStart() {
+		val backgroundActivity by inject<BackgroundActivityController>()
+		backgroundActivity.activate()
+		super.onStart()
+	}
+
 	override fun onResume() {
 		super.onResume()
 
@@ -108,7 +115,8 @@ class MainActivity : FragmentActivity() {
 	override fun onStop() {
 		super.onStop()
 
-		workManager.enqueue(OneTimeWorkRequestBuilder<LeanbackChannelWorker>().build())
+		val backgroundActivity by inject<BackgroundActivityController>()
+		if (!backgroundActivity.enabled) workManager.enqueue(OneTimeWorkRequestBuilder<LeanbackChannelWorker>().build())
 
 		lifecycleScope.launch(Dispatchers.IO) {
 			Timber.i("MainActivity stopped")

@@ -19,6 +19,7 @@ import org.jellyfin.androidtv.ui.playback.VideoQueueManager
 import org.jellyfin.androidtv.ui.playback.rewrite.RewriteMediaManager
 import org.jellyfin.androidtv.util.AndroidVersion
 import org.jellyfin.androidtv.util.profile.createDeviceProfile
+import org.jellyfin.playback.core.PlaybackManager
 import org.jellyfin.playback.core.playbackManager
 import org.jellyfin.playback.jellyfin.jellyfinPlugin
 import org.jellyfin.playback.media3.exoplayer.ExoPlayerOptions
@@ -52,7 +53,13 @@ val playbackModule = module {
 		OkHttpDataSource.Factory(okHttpFactory.createClient(httpClientOptions))
 	}
 
-	single { createPlaybackManager() }
+	single { PlaybackManagerHolder() }
+	single { createPlaybackManager().also { get<PlaybackManagerHolder>().instance = it } }
+}
+
+internal class PlaybackManagerHolder {
+	@Volatile
+	var instance: PlaybackManager? = null
 }
 
 fun Scope.createPlaybackManager() = playbackManager(androidContext()) {

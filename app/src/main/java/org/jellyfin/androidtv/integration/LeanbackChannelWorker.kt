@@ -91,6 +91,25 @@ class LeanbackChannelWorker(
 					.build()
 			).await()
 		}
+
+		suspend fun cancel(workManager: WorkManager) {
+			workManager.cancelUniqueWork(PERIODIC_UPDATE_REQUEST_NAME).await()
+			workManager.cancelAllWorkByTag(LeanbackChannelWorker::class.java.name).await()
+		}
+
+		fun clearChannels(context: Context) {
+			if (!AndroidVersion.isAtLeastO) return
+			if (context.packageManager.resolveContentProvider(TvContractCompat.AUTHORITY, 0) == null) return
+			runCatching {
+				context.contentResolver.delete(TvContractCompat.PreviewPrograms.CONTENT_URI, null, null)
+				context.contentResolver.delete(WatchNextPrograms.CONTENT_URI, null, null)
+				val store = context.getSharedPreferences(CHANNEL_STORE_NAME, Context.MODE_PRIVATE)
+				store.all.values.filterIsInstance<String>().map(String::toUri).forEach { uri ->
+					context.contentResolver.delete(uri, null, null)
+				}
+				store.edit { clear() }
+			}.onFailure { Timber.w(it, "Unable to clear TV recommendations") }
+		}
 	}
 
 	private val api by inject<ApiClient>()
@@ -105,7 +124,7 @@ class LeanbackChannelWorker(
 		// Succeed immediatly when not available
 		!isAvailable(context) -> Result.success()
 		// Clear all integration data when disabled
-		!userPreferences[UserPreferences.tvProviderEnabled] -> {
+		userPreferences[UserPreferences.disableBackgroundActivity] || !userPreferences[UserPreferences.tvProviderEnabled] -> {
 			clearChannels()
 			Result.success()
 		}
@@ -202,17 +221,7 @@ class LeanbackChannelWorker(
 	/**
 	 * Remove all channels and programs managed by the Android TV home screen integration.
 	 */
-	private fun clearChannels() {
-		context.contentResolver.delete(TvContractCompat.PreviewPrograms.CONTENT_URI, null, null)
-		context.contentResolver.delete(WatchNextPrograms.CONTENT_URI, null, null)
-
-		val store = context.getSharedPreferences(CHANNEL_STORE_NAME, Context.MODE_PRIVATE)
-		store.all.values
-			.filterIsInstance<String>()
-			.map(Uri::parse)
-			.forEach { uri -> context.contentResolver.delete(uri, null, null) }
-		store.edit { clear() }
-	}
+	private fun clearChannels() = clearChannels(context)
 
 	/**
 	 * Get the uri for a channel or create it if it doesn't exist. Uses the [settings] parameter to

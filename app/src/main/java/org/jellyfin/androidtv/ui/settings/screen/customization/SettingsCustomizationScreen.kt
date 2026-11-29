@@ -106,7 +106,9 @@ fun SettingsCustomizationScreen() {
 				trailingContent = { Checkbox(checked = tvProviderEnabled) },
 				onClick = {
 					tvProviderEnabled = !tvProviderEnabled
-					workManager.enqueue(OneTimeWorkRequestBuilder<LeanbackChannelWorker>().build())
+					if (!userPreferences[UserPreferences.disableBackgroundActivity]) {
+						workManager.enqueue(OneTimeWorkRequestBuilder<LeanbackChannelWorker>().build())
+					}
 				},
 				modifier = Modifier.focusKey("leanback_channels_enabled")
 			)
@@ -131,5 +133,17 @@ fun SettingsCustomizationScreen() {
 				modifier = Modifier.focusKey(Routes.HOME)
 			)
 		}
+		item { ListSection(headingContent = { Text(stringResource(R.string.advanced_settings)) }) }
+		item {
+			var disabled by rememberPreference(userPreferences, UserPreferences.disableBackgroundActivity)
+			ListButton(
+				headingContent = { Text(stringResource(R.string.disable_background_activity)) },
+				captionContent = { Text(stringResource(R.string.disable_background_activity_description)) },
+				trailingContent = { Checkbox(checked = disabled) },
+				onClick = { disabled = !disabled },
+				modifier = Modifier.focusKey("disable_background_activity")
+			)
+		}
+
 	}
 }
