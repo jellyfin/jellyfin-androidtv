@@ -226,7 +226,7 @@
     <string name="color_blue">Blátt</string>
     <string name="color_yellow">Gult</string>
     <string name="server_issue_unable_to_connect">Bar ikki til at sambinda</string>
-    <string name="server_issue_invalid_product">Ritbúnaður ambætarans er ikki sínamillumvirkin</string>
+    <string name="server_issue_invalid_product">Ritbúnaður ambætarans er ikki sínámillumvirkin</string>
     <string name="server_issue_missing_version">Bar ikki til at staðfesta ambætaraútgávuna</string>
     <string name="pref_customization">Brúkaratillagan</string>
     <string name="sort_accounts_by">Raða kontur eftir</string>
@@ -631,7 +631,7 @@
     <string name="lbl_tv_filter_status">fyri næstu %1$d tímarnar</string>
     <string name="lbl_display_preferences">Sýnisstillingar</string>
     <string name="pref_customization_description">Snið, forsíða, snarknappar</string>
-    <string name="server_issue_unsupported_version">Ambætaraútgávan %1$s er ikki sínamillumvirkin við hesa útgávuna av appini</string>
+    <string name="server_issue_unsupported_version">Ambætaraútgávan %1$s er ikki sínámillumvirkin við hesa útgávuna av appini</string>
     <string name="server_issue_outdated_version">Ambætaraútgávan %1$s er ikki sínamillumvirkin við hesa útgávuna av appini. Vinaliga dagfør til %2$s ella nýggjari</string>
     <string name="server_unsupported_notification">Jellyfin-ambætaraútgávan %1$s er ikki sínamillumvirkin við hesa útgávuna av appini. Vinaliga dagfør til Jellyfin %2$s ella nýggjari til tess at halda á fram at brúka appina.</string>
     <string name="lbl_shuffle_queue">Blanda/Óblanda</string>
