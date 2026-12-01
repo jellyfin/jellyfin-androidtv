@@ -175,7 +175,7 @@
     <string name="lbl_zoom">Priartinti</string>
     <string name="lbl_schedule">Tvarkaraštis</string>
     <string name="lbl_open">Atidaryti</string>
-    <string name="pref_next_up_timeout_summary">Kiek laukti prieš atkuriant tolimesnį elementą</string>
+    <string name="pref_next_up_timeout_summary">Kiek laukti prieš atkuriant kitą elementą</string>
     <string name="lbl_repeat_episodes">Pakartotiniai epizodai</string>
     <string name="lbl_image_size">Atvaizdo dydis</string>
     <string name="msg_record_entire_series">Įrašyti visą serialą?</string>
@@ -495,7 +495,7 @@
     <string name="person_birthday_and_age">Gimė %1$s (%2$d)</string>
     <string name="ac3">DD</string>
     <string name="random">Atsitiktinis</string>
-    <string name="scheduled_in_next_24_hours">Suplanuota tolimesnioms 24 valandoms</string>
+    <string name="scheduled_in_next_24_hours">Suplanuota kitom 24 valandom</string>
     <string name="prefer_exoplayer_ffmpeg_content">Naudokite FFmpeg garso dekodavimui, net jei yra platformos kodekų.</string>
     <string name="segment_type_unknown">Nežinomi segmentai</string>
     <string name="skip_forward_length">Peršokimo į priekį ilgis</string>
