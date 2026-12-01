@@ -495,7 +495,7 @@
     <string name="person_birthday_and_age">Gimė %1$s (%2$d)</string>
     <string name="ac3">DD</string>
     <string name="random">Atsitiktinis</string>
-    <string name="scheduled_in_next_24_hours">Suplanuota kitom 24 valandoms</string>
+    <string name="scheduled_in_next_24_hours">Suplanuota kitom 24 valandom</string>
     <string name="prefer_exoplayer_ffmpeg_content">Naudokite FFmpeg garso dekodavimui, net jei yra platformos kodekų.</string>
     <string name="segment_type_unknown">Nežinomi segmentai</string>
     <string name="skip_forward_length">Peršokimo į priekį ilgis</string>
@@ -681,7 +681,7 @@
     <string name="eac3_atmos">DD+ Atmos</string>
     <string name="truehd_atmos">TrueHD Atmos</string>
     <string name="photo_display_duration">Nuotraukos rodymo trukmė</string>
-    <string name="photo_display_duration_description">Kiek laiko laukti, kol bus rodoma tolimesnė nuotrauka</string>
+    <string name="photo_display_duration_description">Kiek laiko laukti, kol bus rodoma kita nuotrauka</string>
     <string name="photo_player">Nuotraukų rodymas</string>
     <string name="preference_hdr_overrides">HDR formatai</string>
     <string name="preference_hdr_overrides_summary">Nepaisyti įrenginio nurodytų HDR galimybių</string>
