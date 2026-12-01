@@ -2,7 +2,6 @@ package org.jellyfin.androidtv.preference
 
 import android.content.Context
 import androidx.preference.PreferenceManager
-import org.jellyfin.androidtv.preference.UserPreferences.Companion.screensaverInAppEnabled
 import org.jellyfin.androidtv.preference.constant.AVCLevel
 import org.jellyfin.androidtv.preference.constant.AppTheme
 import org.jellyfin.androidtv.preference.constant.AudioBehavior
@@ -317,6 +316,13 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		 * Integrate with androidx.tvprovider for the Android TV home screen.
 		 */
 		var tvProviderEnabled = booleanPreference("tv_provider_enabled", true)
+
+		/**
+		 * Allow fMP4 transcoding.
+		 *
+		 * Temporary preference for the 0.20.z branch because Media3 1.11.1 fails to parse fMP4 segments with negative decode timestamps.
+		 */
+		var fmp4TranscodingEnabled = booleanPreference("fmp4_transcoding_enabled", false)
 	}
 
 	init {

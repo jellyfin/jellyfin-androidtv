@@ -51,6 +51,17 @@ fun SettingsDeveloperScreen() {
 			)
 		}
 
+		item {
+			var fmp4TranscodingEnabled by rememberPreference(userPreferences, UserPreferences.fmp4TranscodingEnabled)
+			ListButton(
+				headingContent = { Text("Enable fMP4 transcoding") },
+				trailingContent = { Checkbox(checked = fmp4TranscodingEnabled) },
+				captionContent = { Text("Some streams may fail to play.") },
+				onClick = { fmp4TranscodingEnabled = !fmp4TranscodingEnabled },
+				modifier = Modifier.focusKey("fmp4_transcoding_enabled")
+			)
+		}
+
 		// UI Mode toggle
 		if (!isTvDevice) item {
 			var disableUiModeWarning by rememberPreference(systemPreferences, SystemPreferences.disableUiModeWarning)
