@@ -51,17 +51,22 @@ class MediaCodecQuery(
 	}
 
 	fun getMaxResolution(mime: String): Size {
-		val resolutions = decoderInfos()
-			.mapNotNull { info ->
-				val vc = getCapabilitiesOrNull(info, mime)?.videoCapabilities ?: return@mapNotNull null
-				val width = vc.supportedWidths?.upper ?: return@mapNotNull null
-				val height = vc.supportedHeights?.upper ?: return@mapNotNull null
-				if (width <= 0 || height <= 0) return@mapNotNull null
+		val hardwareResolutions = mutableListOf<Size>()
+		val softwareResolutions = mutableListOf<Size>()
 
-				DecoderResolution(width, height, info.isSoftwareCodec)
-			}.toList()
+		for (info in decoderInfos()) {
+			val capabilities = getCapabilitiesOrNull(info, mime)?.videoCapabilities ?: continue
+			val width = capabilities.supportedWidths?.upper ?: continue
+			val height = capabilities.supportedHeights?.upper ?: continue
+			if (width <= 0 || height <= 0) continue
 
-		val (maxWidth, maxHeight) = selectMaxResolution(resolutions)
+			val resolutions = if (info.isSoftwareCodec) softwareResolutions else hardwareResolutions
+			resolutions.add(Size(width, height))
+		}
+
+		val resolutions = hardwareResolutions.ifEmpty { softwareResolutions }
+		val maxWidth = resolutions.maxOfOrNull { it.width } ?: 0
+		val maxHeight = resolutions.maxOfOrNull { it.height } ?: 0
 
 		Timber.d("Computed max resolution for %s: %dx%d", mime, maxWidth, maxHeight)
 		return Size(maxWidth, maxHeight)
@@ -107,21 +112,4 @@ class MediaCodecQuery(
 	} catch (_: IllegalArgumentException) {
 		null
 	}
-}
-
-internal data class DecoderResolution(
-	val width: Int,
-	val height: Int,
-	val isSoftware: Boolean,
-)
-
-/**
- * Prefer hardware decoder limits for the device profile. Software decoder limits
- * are only used when no hardware decoder reported a usable resolution.
- */
-internal fun selectMaxResolution(resolutions: List<DecoderResolution>): Pair<Int, Int> {
-	val hardware = resolutions.filterNot { it.isSoftware }
-	val candidates = hardware.ifEmpty { resolutions }
-	return (candidates.maxOfOrNull { it.width } ?: 0) to
-		(candidates.maxOfOrNull { it.height } ?: 0)
 }
