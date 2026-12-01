@@ -25,6 +25,8 @@ class GenericFolderFragment : EnhancedBrowseFragment() {
 				BaseItemKind.CHANNEL_FOLDER_ITEM,
 				BaseItemKind.USER_VIEW,
 				BaseItemKind.COLLECTION_FOLDER,
+				// Seasons exposed by an IChannel plugin have no ChildCount, do not bail out with an empty screen
+				BaseItemKind.SEASON,
 			).contains(mFolder.type)
 		) return
 
