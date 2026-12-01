@@ -423,7 +423,7 @@
     <string name="pref_telemetry_description">Gửi báo cáo sự cố, bao gồm nhật ký</string>
     <string name="pref_telemetry_category">Báo cáo sự cố</string>
     <string name="server_unsupported_notification">Máy chủ này sử dụng phiên bản Jellyfin %1$s không được hỗ trợ. Vui lòng cập nhật lên Jellyfin %2$s hoặc mới hơn để tiếp tục sử dụng ứng dụng.</string>
-    <string name="app_notification_uimode_invalid">Ứng dụng này được tối ưu cho TV. Chúng tôi khuyên bạn nên dùng ứng dụng di động của chúng tôi trên các thiết bị khác.</string>
+    <string name="app_notification_uimode_invalid">Ứng dụng này được tối ưu hóa cho tivi. Chúng tôi khuyên bạn nên dùng ứng dụng di động của chúng tôi trên các thiết bị khác.</string>
     <string name="image_size_xlarge">Cực Lớn</string>
     <string name="image_size_smallest">Nhỏ nhất</string>
     <string name="lbl_additional_parts">Phần bổ sung</string>
@@ -660,4 +660,32 @@
     <string name="truehd_atmos">TrueHD Atmos</string>
     <string name="lbl_date_show_added">Ngày chương trình được thêm vào</string>
     <string name="preference_hdr_overrides">Định dạng HDR</string>
+    <string name="preference_hdr_overrides_summary">Ghi đè các khả năng HDR do thiết bị báo cáo</string>
+    <string name="hdr_override_auto">Tự động (phát hiện thiết bị)</string>
+    <string name="hdr_override_enable">Bật</string>
+    <string name="hdr_override_disable">Tắt</string>
+    <string name="hdr10_override">HDR10</string>
+    <string name="hdr10_override_description">Dữ liệu mô tả HDR tĩnh</string>
+    <string name="hdr10_plus_override">HDR10+</string>
+    <string name="hdr10_plus_override_description">Dữ liệu mô tả HDR động</string>
+    <string name="dovi_profile_5">Hồ sơ Dolby Vision 5</string>
+    <string name="dovi_profile_5_description">Dolby Vision một lớp</string>
+    <string name="dovi_profile_7">Hồ sơ Dolby Vision 7</string>
+    <string name="dovi_profile_7_description">Hai lớp với Lớp Tăng Cường</string>
+    <string name="dovi_profile_8">Hồ sơ Dolby Vision 8</string>
+    <string name="dovi_profile_8_description">Lớp đơn với khả năng dự phòng HDR10</string>
+    <string name="home_next_up_max_days">Hạn chót ngày tiếp theo</string>
+    <string name="home_next_up_max_days_disabled">Đã tắt</string>
+    <string name="tv_provider_enabled">Tích hợp với trang chủ Android TV</string>
+    <string name="tv_provider_enabled_description">Hiển thị các kênh và đề xuất của Jellyfin trên màn hình chính Android TV</string>
+    <plurals name="days">
+        <item quantity="other">%1$s ngày</item>
+    </plurals>
+    <string name="bitstream_dts">Hệ thống Rạp chiếu phim Kỹ thuật số Bitstream</string>
+    <string name="photo_player">Trình phát ảnh</string>
+    <string name="photo_display_duration">Thời gian hiển thị ảnh</string>
+    <string name="photo_display_duration_description">Đợi bao lâu trước khi hiển thị ảnh tiếp theo</string>
+    <string name="lbl_3d">3D</string>
+    <string name="bitstream_eac3">Bitstream Dolby Digital Plus</string>
+    <string name="bitstream_truehd">Bitstream Dolby TrueHD</string>
 </resources>
