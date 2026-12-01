@@ -22,6 +22,7 @@ fun colorScheme(): ColorScheme = ColorScheme(
 	onInputFocused = Color(0xFFDDDDDD),
 	selectionControl = Tokens.Color.colorCyan500,
 	onSelectionControl = Tokens.Color.colorBluegrey25,
+	selectionControlUnchecked = Color(0xB3747474),
 	rangeControlBackground = Tokens.Color.colorBluegrey700,
 	rangeControlFill = Tokens.Color.colorCyan500,
 	rangeControlKnob = Tokens.Color.colorBluegrey100,
@@ -61,6 +62,7 @@ data class ColorScheme(
 
 	val selectionControl: Color,
 	val onSelectionControl: Color,
+	val selectionControlUnchecked: Color,
 
 	val rangeControlBackground: Color,
 	val rangeControlFill: Color,

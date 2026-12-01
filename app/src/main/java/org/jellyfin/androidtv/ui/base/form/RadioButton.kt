@@ -24,13 +24,14 @@ fun RadioButton(
 	modifier: Modifier = Modifier,
 	shape: Shape = CircleShape,
 	containerColor: Color = JellyfinTheme.colorScheme.selectionControl,
-	contentColor: Color = JellyfinTheme.colorScheme.onSelectionControl
+	contentColor: Color = JellyfinTheme.colorScheme.onSelectionControl,
+	uncheckedColor: Color = JellyfinTheme.colorScheme.selectionControlUnchecked,
 ) {
 	Box(
 		modifier = modifier
 			.defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
 			.background(if (checked) containerColor else Color.Unspecified, shape)
-			.border(if (checked) 0.dp else 2.dp, containerColor, shape),
+			.border(if (checked) 0.dp else 2.dp, uncheckedColor, shape),
 		contentAlignment = Alignment.Center,
 	) {
 		AnimatedVisibility(
