@@ -495,7 +495,7 @@
     <string name="person_birthday_and_age">Gimė %1$s (%2$d)</string>
     <string name="ac3">DD</string>
     <string name="random">Atsitiktinis</string>
-    <string name="scheduled_in_next_24_hours">Suplanuota kitom 24 valandom</string>
+    <string name="scheduled_in_next_24_hours">Suplanuota kitom 24 valandoms</string>
     <string name="prefer_exoplayer_ffmpeg_content">Naudokite FFmpeg garso dekodavimui, net jei yra platformos kodekų.</string>
     <string name="segment_type_unknown">Nežinomi segmentai</string>
     <string name="skip_forward_length">Peršokimo į priekį ilgis</string>
