@@ -21,6 +21,8 @@ import org.koin.android.ext.android.inject
 import timber.log.Timber
 import java.util.UUID
 
+private const val TICKS_PER_SECOND = 10000L
+
 fun FragmentActivity.playFirstUnwatchedItem(parentId: UUID) {
 	val api by inject<ApiClient>()
 	val playbackHelper by inject<PlaybackHelper>()
@@ -98,7 +100,7 @@ fun FragmentActivity.resumePlaylist(playlistId: UUID) {
 						playbackLauncher.launch(
 							this@resumePlaylist,
 							items,
-							items[index].userData?.playbackPositionTicks?.let { (it / 10000).toInt() },
+							items[index].userData?.playbackPositionTicks?.let { (it / TICKS_PER_SECOND).toInt() },
 							false,
 							index,
 							false,
