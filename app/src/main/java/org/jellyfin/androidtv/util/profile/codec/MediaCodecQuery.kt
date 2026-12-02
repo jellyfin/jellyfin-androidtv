@@ -51,16 +51,22 @@ class MediaCodecQuery(
 	}
 
 	fun getMaxResolution(mime: String): Size {
-		val resolutions = decoderInfos()
-			.mapNotNull { info -> getCapabilitiesOrNull(info, mime)?.videoCapabilities }
-			.mapNotNull { vc ->
-				val w = vc.supportedWidths?.upper ?: return@mapNotNull null
-				val h = vc.supportedHeights?.upper ?: return@mapNotNull null
-				w to h
-			}
+		val hardwareResolutions = mutableListOf<Size>()
+		val softwareResolutions = mutableListOf<Size>()
 
-		val maxWidth = resolutions.maxOfOrNull { it.first } ?: 0
-		val maxHeight = resolutions.maxOfOrNull { it.second } ?: 0
+		for (info in decoderInfos()) {
+			val capabilities = getCapabilitiesOrNull(info, mime)?.videoCapabilities ?: continue
+			val width = capabilities.supportedWidths?.upper ?: continue
+			val height = capabilities.supportedHeights?.upper ?: continue
+			if (width <= 0 || height <= 0) continue
+
+			val resolutions = if (info.isSoftwareCodec) softwareResolutions else hardwareResolutions
+			resolutions.add(Size(width, height))
+		}
+
+		val resolutions = hardwareResolutions.ifEmpty { softwareResolutions }
+		val maxWidth = resolutions.maxOfOrNull { it.width } ?: 0
+		val maxHeight = resolutions.maxOfOrNull { it.height } ?: 0
 
 		Timber.d("Computed max resolution for %s: %dx%d", mime, maxWidth, maxHeight)
 		return Size(maxWidth, maxHeight)
