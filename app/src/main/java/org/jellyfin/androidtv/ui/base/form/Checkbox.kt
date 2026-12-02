@@ -22,13 +22,14 @@ fun Checkbox(
 	checked: Boolean,
 	modifier: Modifier = Modifier,
 	shape: Shape = JellyfinTheme.shapes.extraSmall,
-	containerColor: Color = JellyfinTheme.colorScheme.button,
-	contentColor: Color = JellyfinTheme.colorScheme.onButton
+	containerColor: Color = JellyfinTheme.colorScheme.selectionControl,
+	activeContainerColor: Color = JellyfinTheme.colorScheme.selectionControlActive,
+	contentColor: Color = JellyfinTheme.colorScheme.onSelectionControl,
 ) {
 	Box(
 		modifier = modifier
 			.defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
-			.background(if (checked) containerColor else Color.Unspecified, shape)
+			.background(if (checked) activeContainerColor else Color.Unspecified, shape)
 			.border(if (checked) 0.dp else 2.dp, containerColor, shape),
 		contentAlignment = Alignment.Center,
 	) {
