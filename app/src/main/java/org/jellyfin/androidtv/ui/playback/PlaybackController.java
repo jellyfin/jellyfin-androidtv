@@ -292,20 +292,26 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     }
 
     @Nullable
-    static Display.Mode findBestDisplayMode(Display.Mode[] displayModes, Display.Mode defaultMode,
-                                            int width, int height, float frameRate,
-                                            RefreshRateSwitchingBehavior refreshRateSwitchingBehavior) {
-        if (refreshRateSwitchingBehavior == RefreshRateSwitchingBehavior.DISABLED
-                || frameRate <= 0 || Float.isNaN(frameRate) || Float.isInfinite(frameRate))
+    private Display.Mode findBestDisplayMode(@Nullable MediaStream videoStream) {
+        if (mFragment == null || mDisplayModes == null || videoStream == null || videoStream.getRealFrameRate() == null
+                || videoStream.getWidth() == null || videoStream.getHeight() == null)
             return null;
 
+        float frameRate = videoStream.getRealFrameRate();
+        if (frameRate <= 0 || Float.isNaN(frameRate) || Float.isInfinite(frameRate))
+            return null;
+
+        int width = videoStream.getWidth();
+        int height = videoStream.getHeight();
         double[] targetRates = {frameRate, frameRate * 2.0, frameRate * 2.5};
         double bestScore = Double.POSITIVE_INFINITY;
         double bestRateError = Double.POSITIVE_INFINITY;
         Display.Mode bestMode = null;
 
+        Display.Mode defaultMode = mFragment.requireActivity().getWindowManager().getDefaultDisplay().getMode();
+
         Timber.d("trying to find display mode for video: %dx%d@%f", width, height, frameRate);
-        for (Display.Mode mode : displayModes) {
+        for (Display.Mode mode : mDisplayModes) {
             Timber.d("considering display mode: %s - %dx%d@%f", mode.getModeId(), mode.getPhysicalWidth(), mode.getPhysicalHeight(), mode.getRefreshRate());
 
             // Skip unwanted display modes
@@ -340,15 +346,13 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     }
 
     private void setRefreshRate(MediaStream videoStream) {
-        if (mFragment == null || mDisplayModes == null || videoStream == null || videoStream.getRealFrameRate() == null
-                || videoStream.getWidth() == null || videoStream.getHeight() == null) {
-            Timber.d("Missing display modes or video stream information for refresh rate switching");
+        if (videoStream == null || mFragment == null) {
+            Timber.e("Null video stream attempting to set refresh rate");
             return;
         }
 
         Display.Mode current = mFragment.requireActivity().getWindowManager().getDefaultDisplay().getMode();
-        Display.Mode best = findBestDisplayMode(mDisplayModes, current, videoStream.getWidth(), videoStream.getHeight(),
-                videoStream.getRealFrameRate(), refreshRateSwitchingBehavior);
+        Display.Mode best = findBestDisplayMode(videoStream);
         if (best != null) {
             Timber.i("*** Best refresh mode is: %s - %dx%d/%f",
                     best.getModeId(), best.getPhysicalWidth(), best.getPhysicalHeight(), best.getRefreshRate());
