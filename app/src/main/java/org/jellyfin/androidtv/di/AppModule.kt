@@ -36,6 +36,7 @@ import org.jellyfin.androidtv.ui.navigation.NavigationRepositoryImpl
 import org.jellyfin.androidtv.ui.playback.PlaybackControllerContainer
 import org.jellyfin.androidtv.ui.playback.external.DefaultExternalPlayerApi
 import org.jellyfin.androidtv.ui.playback.external.ExternalPlayerApi
+import org.jellyfin.androidtv.ui.playback.external.JustPlayerExternalPlayerApi
 import org.jellyfin.androidtv.ui.playback.external.MpvExternalPlayerApi
 import org.jellyfin.androidtv.ui.playback.external.MxExternalPlayerApi
 import org.jellyfin.androidtv.ui.playback.external.VimuExternalPlayerApi
@@ -156,6 +157,7 @@ val appModule = module {
 	single { MxExternalPlayerApi() } bind ExternalPlayerApi::class
 	single { MpvExternalPlayerApi() } bind ExternalPlayerApi::class
 	single { VimuExternalPlayerApi() } bind ExternalPlayerApi::class
+	single { JustPlayerExternalPlayerApi() } bind ExternalPlayerApi::class
 	single { DefaultExternalPlayerApi() }
 
 	viewModel { StartupViewModel(get(), get(), get(), get()) }
