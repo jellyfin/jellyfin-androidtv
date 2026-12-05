@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.base.Text
+import org.jellyfin.androidtv.ui.base.form.Checkbox
 import org.jellyfin.androidtv.ui.base.form.ColorSwatch
 import org.jellyfin.androidtv.ui.base.form.RangeControl
 import org.jellyfin.androidtv.ui.base.list.ListButton
@@ -46,6 +47,7 @@ fun SettingsSubtitlesScreen() {
 	var subtitleTextStrokeColor by rememberPreference(userPreferences, UserPreferences.subtitleTextStrokeColor)
 	var subtitlesTextSize by rememberPreference(userPreferences, UserPreferences.subtitlesTextSize)
 	var subtitlesOffsetPosition by rememberPreference(userPreferences, UserPreferences.subtitlesOffsetPosition)
+	var subtitlesUseBlackBars by rememberPreference(userPreferences, UserPreferences.subtitlesUseBlackBars)
 
 	SettingsColumn {
 		item {
@@ -206,6 +208,16 @@ fun SettingsSubtitlesScreen() {
 					}
 				}
 			}
+		}
+
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_subtitles_use_black_bars)) },
+				captionContent = { Text(stringResource(R.string.pref_subtitles_use_black_bars_description)) },
+				trailingContent = { Checkbox(checked = subtitlesUseBlackBars) },
+				onClick = { subtitlesUseBlackBars = !subtitlesUseBlackBars },
+				modifier = Modifier.focusKey("subtitles_use_black_bars")
+			)
 		}
 	}
 }

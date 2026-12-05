@@ -253,6 +253,11 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var subtitlesOffsetPosition = floatPreference("subtitles_offset_position", 0.08f)
 
 		/**
+		 * Let plain text subtitles use the black bars of letterboxed video instead of covering the picture
+		 */
+		var subtitlesUseBlackBars = booleanPreference("subtitles_use_black_bars", true)
+
+		/**
 		 * Show screensaver in app
 		 */
 		var screensaverInAppEnabled = booleanPreference("screensaver_inapp_enabled", true)

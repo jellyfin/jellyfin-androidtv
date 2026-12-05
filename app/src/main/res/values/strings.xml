@@ -451,6 +451,8 @@
     <string name="color_cyan">Cyan</string>
     <string name="pref_subtitles_size">Text size</string>
     <string name="pref_subtitles_position">Offset from bottom</string>
+    <string name="pref_subtitles_use_black_bars">Use black bars</string>
+    <string name="pref_subtitles_use_black_bars_description">Let text subtitles move into the black bars of widescreen video instead of covering the picture</string>
     <string name="pref_subtitles_bold">Bold text</string>
     <string name="server_issue_unable_to_connect">Unable to connect</string>
     <string name="server_issue_invalid_product">Server software is incompatible</string>

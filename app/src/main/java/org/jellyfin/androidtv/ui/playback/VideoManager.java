@@ -45,6 +45,7 @@ import androidx.media3.extractor.ts.TsExtractor;
 import androidx.media3.ui.AspectRatioFrameLayout;
 import androidx.media3.ui.CaptionStyleCompat;
 import androidx.media3.ui.PlayerView;
+import androidx.media3.ui.SubtitleView;
 
 import org.jellyfin.androidtv.R;
 import org.jellyfin.androidtv.data.compat.StreamInfo;
@@ -132,6 +133,16 @@ public class VideoManager {
         mExoPlayerView.getSubtitleView().setFixedTextSize(TypedValue.COMPLEX_UNIT_DIP, userPreferences.get(UserPreferences.Companion.getSubtitlesTextSize()));
         mExoPlayerView.getSubtitleView().setBottomPaddingFraction(userPreferences.get(UserPreferences.Companion.getSubtitlesOffsetPosition()));
         mExoPlayerView.getSubtitleView().setStyle(subtitleStyle);
+
+        // Let plain text subtitles move into the black bars of letterboxed video
+        if (userPreferences.get(UserPreferences.Companion.getSubtitlesUseBlackBars())) {
+            SubtitleView fullScreenSubtitleView = view.findViewById(R.id.fullScreenSubtitleView);
+            fullScreenSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_DIP, userPreferences.get(UserPreferences.Companion.getSubtitlesTextSize()));
+            fullScreenSubtitleView.setBottomPaddingFraction(userPreferences.get(UserPreferences.Companion.getSubtitlesOffsetPosition()));
+            fullScreenSubtitleView.setStyle(subtitleStyle);
+            // Added after setPlayer() so it runs after the PlayerView's own cue listener
+            mExoPlayer.addListener(new LetterboxSubtitleRouter(mExoPlayerView.getSubtitleView(), fullScreenSubtitleView));
+        }
 
         if (assHandler != null) {
             assHandler.init(mExoPlayer);
