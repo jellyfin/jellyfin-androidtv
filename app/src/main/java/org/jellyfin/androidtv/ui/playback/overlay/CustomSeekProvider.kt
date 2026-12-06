@@ -36,12 +36,14 @@ class CustomSeekProvider(
 	override fun getSeekPositions(): LongArray {
 		if (!videoPlayerAdapter.canSeek()) return LongArray(0)
 
-		val currentSeekPosition = videoPlayerAdapter.currentPosition
 		val videoEndPosition = videoPlayerAdapter.duration
+		if (videoEndPosition < 0L) return LongArray(0)
+
+		val currentSeekPosition = videoPlayerAdapter.currentPosition.coerceIn(0L, videoEndPosition)
 
 		val firstSeekPosition = currentSeekPosition % forwardTime
 		val lastSeekPosition = videoEndPosition - ((videoEndPosition - currentSeekPosition) % forwardTime)
-		val seekPositionCount = ((lastSeekPosition - firstSeekPosition) / forwardTime).toInt() + 1
+		val seekPositionCount = (((lastSeekPosition - firstSeekPosition) / forwardTime).toInt() + 1).coerceAtLeast(0)
 
 		val seekPositions = ArrayList<Long>(seekPositionCount + 2) // intermediate seek positions + beginning + end position
 		seekPositions.add(0L)

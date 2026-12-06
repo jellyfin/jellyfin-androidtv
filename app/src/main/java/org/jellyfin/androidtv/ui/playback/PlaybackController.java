@@ -530,6 +530,11 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             internalOptions.setSubtitleStreamIndex(forcedSubtitleIndex);
         }
         MediaSourceInfo currentMediaSource = getCurrentMediaSource();
+        if (!isLiveTv && currentMediaSource != null && currentMediaSource.isInfiniteStream() && !currentMediaSource.getSupportsDirectPlay()) {
+            Timber.i("In-progress recording detected; forcing HLS transcode for seekable playback");
+            internalOptions.setEnableDirectPlay(false);
+            internalOptions.setEnableDirectStream(false);
+        }
         if (forcedAudioLanguage != null && currentMediaSource != null && currentMediaSource.getMediaStreams() != null) {
             // find the first audio stream with the requested language
             for (MediaStream stream : currentMediaSource.getMediaStreams()) {
@@ -592,6 +597,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                     Timber.e(exception, "Unable to get stream info for internal player");
                     if (mVideoManager == null)
                         return;
+                    handlePlaybackInfoError(exception);
                 }
             });
         }
@@ -988,10 +994,12 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         }
         wasSeeking = true;
 
+        long duration = getDuration();
+
         // Stop playback when the requested seek position is at the end of the video
-        if (skipToNext && pos >= (getDuration() - 100)) {
+        if (skipToNext && duration > 0 && pos >= (duration - 100)) {
             // Since we've skipped ahead, set the current position so the PlaybackStopInfo will report the correct end time
-            mCurrentPosition = getDuration();
+            mCurrentPosition = duration;
             // Make sure we also set the seek positions so mCurrentPosition won't get overwritten in refreshCurrentPosition()
             currentSkipPos = mCurrentPosition;
             mSeekPosition = mCurrentPosition;
@@ -1000,7 +1008,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             return;
         }
 
-        if (pos >= getDuration()) pos = getDuration();
+        if (duration > 0 && pos >= duration) pos = duration;
 
         // set seekPosition so real position isn't used until playback starts again
         mSeekPosition = pos;
@@ -1071,7 +1079,20 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         if (hasInitializedVideoManager() && (isPlaying() || isPaused()) && spinnerOff && mVideoManager.getCurrentPosition() > 0) { //guard against skipping before playback has truly begun
             mHandler.removeCallbacks(skipRunnable);
             refreshCurrentPosition();
-            currentSkipPos = Utils.getSafeSeekPosition((currentSkipPos == 0 ? mCurrentPosition : currentSkipPos) + msec, getDuration());
+            long duration = getDuration();
+            long basePos = currentSkipPos == 0 ? mCurrentPosition : currentSkipPos;
+            long targetPos = basePos + msec;
+            if (duration > 0) {
+                if (msec > 0 && basePos >= duration - 1000) {
+                    return;
+                }
+                currentSkipPos = Utils.getSafeSeekPosition(targetPos, duration);
+                if (msec > 0 && currentSkipPos < mCurrentPosition) {
+                    currentSkipPos = mCurrentPosition;
+                }
+            } else {
+                currentSkipPos = Math.max(0, targetPos);
+            }
 
             Timber.i("Skip amount requested was %s. Calculated position is %s", msec, currentSkipPos);
             Timber.i("Duration reported as: %s current pos: %s", getDuration(), mCurrentPosition);

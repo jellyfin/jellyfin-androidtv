@@ -797,6 +797,19 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             });
             mDetailsOverviewRow.addAction(playButton);
 
+            if (BaseItemExtensionsKt.isLiveTv(mBaseItem)) {
+                TextUnderButton watchFromStartButton = TextUnderButton.create(requireContext(), R.drawable.ic_play, buttonSize, 2, getString(R.string.lbl_watch_from_start), v -> {});
+                watchFromStartButton.setVisibility(View.GONE);
+                mDetailsOverviewRow.addAction(watchFromStartButton);
+
+                FullDetailsFragmentHelperKt.findActiveRecording(this, mBaseItem, recording -> {
+                    if (!isAdded()) return null;
+                    watchFromStartButton.setOnClickListener(v -> FullDetailsFragmentHelperKt.playRecordingFromStart(FullDetailsFragment.this, recording.getId()));
+                    watchFromStartButton.setVisibility(View.VISIBLE);
+                    return null;
+                });
+            }
+
             if (isSeries && !isStarted) {
                 FullDetailsFragmentHelperKt.getNextUpEpisode(this, nextUpEpisode -> {
                     handleResumeButtonAndFocus(nextUpEpisode);

@@ -112,6 +112,7 @@
     <string name="lbl_tomorrow">Tomorrow</string>
     <string name="lbl_on">On </string>
     <string name="lbl_tune_to_channel">Tune to channel</string>
+    <string name="lbl_watch_from_start">Watch from start</string>
     <string name="msg_recording_now">Recording now</string>
     <string name="msg_will_record">Will record</string>
     <string name="lbl_begin_padding">Begin padding</string>

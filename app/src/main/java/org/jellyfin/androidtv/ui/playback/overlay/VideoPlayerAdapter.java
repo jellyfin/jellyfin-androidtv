@@ -63,13 +63,18 @@ public class VideoPlayerAdapter extends PlayerAdapter {
         playbackController.prev();
     }
 
+    private long lastReportedDuration = -1;
+
     @Override
     public long getDuration() {
         Long runTimeTicks = null;
         if (getCurrentMediaSource() != null) runTimeTicks = getCurrentMediaSource().getRunTimeTicks();
         if (runTimeTicks == null && getCurrentlyPlayingItem() != null) runTimeTicks = getCurrentlyPlayingItem().getRunTimeTicks();
         if (runTimeTicks != null) return runTimeTicks / 10000;
-        return -1;
+        long controllerDuration = playbackController.getDuration();
+        long currentPosition = playbackController.getCurrentPosition();
+        long effectiveDuration = Math.max(controllerDuration, currentPosition);
+        return effectiveDuration > 0 ? effectiveDuration : -1;
     }
 
     @Override
@@ -88,6 +93,11 @@ public class VideoPlayerAdapter extends PlayerAdapter {
     }
 
     void updateCurrentPosition() {
+        long currentDuration = getDuration();
+        if (currentDuration > 0 && currentDuration != lastReportedDuration) {
+            lastReportedDuration = currentDuration;
+            getCallback().onDurationChanged(this);
+        }
         getCallback().onCurrentPositionChanged(this);
         getCallback().onBufferedPositionChanged(this);
     }

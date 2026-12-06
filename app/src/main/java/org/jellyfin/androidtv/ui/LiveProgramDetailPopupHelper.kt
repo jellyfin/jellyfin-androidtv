@@ -5,13 +5,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.data.repository.ItemMutationRepository
+import org.jellyfin.androidtv.ui.playback.PlaybackControllerContainer
+import org.jellyfin.androidtv.ui.playback.PlaybackLauncher
 import org.jellyfin.androidtv.util.getActivity
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.liveTvApi
+import org.jellyfin.sdk.api.client.extensions.userLibraryApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.SeriesTimerInfoDto
 import org.jellyfin.sdk.model.api.TimerInfoDto
+import org.jellyfin.sdk.model.api.request.GetRecordingsRequest
 import org.koin.android.ext.android.inject
+import timber.log.Timber
 import java.util.UUID
 
 fun BaseItemDto.copyWithTimerId(
@@ -158,6 +163,67 @@ fun LiveProgramDetailPopup.toggleFavorite(
 			item.copy(userData = userData)
 		}.onSuccess { item ->
 			callback(item)
+		}
+	}
+}
+
+fun LiveProgramDetailPopup.findActiveRecording(
+	program: BaseItemDto,
+	callback: (recording: BaseItemDto) -> Unit,
+) {
+	val activity = mContext.getActivity() ?: return
+	val api by activity.inject<ApiClient>()
+
+	lifecycle.coroutineScope.launch {
+		runCatching {
+			withContext(Dispatchers.IO) {
+				val response by api.liveTvApi.getRecordings(
+					GetRecordingsRequest(
+						isInProgress = true,
+						limit = 20,
+					)
+				)
+				Timber.i(
+					"findActiveRecording for program=%s channelId=%s found %d in-progress recordings",
+					program.name,
+					program.channelId,
+					response.items.size,
+				)
+				response.items.firstOrNull { recording ->
+					program.channelId != null && recording.channelId == program.channelId
+				} ?: response.items.firstOrNull { recording ->
+					program.name != null && recording.name.equals(program.name, ignoreCase = true)
+				}
+			}
+		}.onSuccess { recording ->
+			Timber.i("findActiveRecording matched recording=%s (%s)", recording?.id, recording?.name)
+			if (recording != null) callback(recording)
+		}.onFailure { error ->
+			Timber.w(error, "findActiveRecording failed")
+		}
+	}
+}
+
+fun LiveProgramDetailPopup.playRecordingFromStart(
+	recordingId: UUID,
+) {
+	val activity = mContext.getActivity() ?: return
+	val api by activity.inject<ApiClient>()
+	val playbackLauncher by activity.inject<PlaybackLauncher>()
+	val playbackControllerContainer by activity.inject<PlaybackControllerContainer>()
+
+	lifecycle.coroutineScope.launch {
+		runCatching {
+			withContext(Dispatchers.IO) {
+				api.userLibraryApi.getItem(recordingId).content
+			}
+		}.onSuccess { recording ->
+			playbackLauncher.launch(
+				context = mContext,
+				items = listOf(recording),
+				position = 0,
+				replace = playbackControllerContainer.playbackController?.hasFragment() == true,
+			)
 		}
 	}
 }

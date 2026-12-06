@@ -31,6 +31,7 @@ import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.api.SeriesTimerInfoDto
+import org.jellyfin.sdk.model.api.request.GetRecordingsRequest
 import org.jellyfin.sdk.model.extensions.ticks
 import org.jellyfin.sdk.model.serializer.toUUID
 import org.koin.android.ext.android.inject
@@ -393,6 +394,50 @@ fun FullDetailsFragment.getLiveTvChannel(
 			}
 		}.onSuccess { channel ->
 			callback(channel)
+		}
+	}
+}
+
+fun FullDetailsFragment.findActiveRecording(
+	program: BaseItemDto,
+	callback: (recording: BaseItemDto) -> Unit,
+) {
+	val api by inject<ApiClient>()
+
+	lifecycleScope.launch {
+		runCatching {
+			withContext(Dispatchers.IO) {
+				val response by api.liveTvApi.getRecordings(
+					GetRecordingsRequest(
+						isInProgress = true,
+						limit = 20,
+					)
+				)
+				val targetChannelId = program.channelId ?: program.parentId
+				response.items.firstOrNull { recording ->
+					targetChannelId != null && recording.channelId == targetChannelId
+				} ?: response.items.firstOrNull { recording ->
+					program.name != null && recording.name.equals(program.name, ignoreCase = true)
+				}
+			}
+		}.onSuccess { recording ->
+			if (recording != null) callback(recording)
+		}
+	}
+}
+
+fun FullDetailsFragment.playRecordingFromStart(
+	recordingId: UUID,
+) {
+	val api by inject<ApiClient>()
+
+	lifecycleScope.launch {
+		runCatching {
+			withContext(Dispatchers.IO) {
+				api.userLibraryApi.getItem(recordingId).content
+			}
+		}.onSuccess { recording ->
+			play(recording, 0, false)
 		}
 	}
 }

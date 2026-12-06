@@ -106,6 +106,7 @@ public class LiveProgramDetailPopup {
             if (mProgram.getStartDate().isBefore(LocalDateTime.now())) {
                 // program in progress - tune first button
                 mFirstButton = createTuneButton();
+                addWatchFromStartButtonIfRecording(mProgram);
             }
 
             if (Utils.canManageRecordings(KoinJavaComponent.<UserRepository>get(UserRepository.class).getCurrentUser().getValue())) {
@@ -253,6 +254,25 @@ public class LiveProgramDetailPopup {
         });
 
         return tune;
+    }
+
+    private void addWatchFromStartButtonIfRecording(final BaseItemDto program) {
+        LiveProgramDetailPopupHelperKt.findActiveRecording(this, program, recording -> {
+            if (!isShowing() || mProgram == null || !mProgram.getId().equals(program.getId())) {
+                return null;
+            }
+            Button watchFromStart = new Button(mContext);
+            watchFromStart.setText(mContext.getResources().getString(R.string.lbl_watch_from_start));
+            watchFromStart.setTextColor(Color.WHITE);
+            watchFromStart.setBackgroundResource(R.drawable.jellyfin_button);
+            watchFromStart.setOnClickListener(v -> {
+                mPopup.dismiss();
+                LiveProgramDetailPopupHelperKt.playRecordingFromStart(LiveProgramDetailPopup.this, recording.getId());
+            });
+            int insertIndex = mDButtonRow.getChildCount() > 0 ? 1 : 0;
+            mDButtonRow.addView(watchFromStart, insertIndex);
+            return null;
+        });
     }
 
     public android.widget.ImageButton createFavoriteButton() {

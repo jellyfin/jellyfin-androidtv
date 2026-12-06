@@ -123,5 +123,16 @@ class CustomSeekProviderTests : FunSpec({
 
 		customSeekProvider.seekPositions shouldBe longArrayOf(0)
 	}
+
+	test("CustomSeekProvider.seekPositions with unknown negative duration") {
+		val videoPlayerAdapter = mockk<VideoPlayerAdapter> {
+			every { canSeek() } returns true
+			every { duration } returns -1L
+			every { currentPosition } returns 0L
+		}
+		val customSeekProvider = CustomSeekProvider(videoPlayerAdapter, mockk(), mockk(), mockk(), 10_000)
+
+		customSeekProvider.seekPositions shouldBe longArrayOf()
+	}
 })
 

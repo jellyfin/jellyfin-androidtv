@@ -425,7 +425,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
             if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
                 if ((event.getFlags() & KeyEvent.FLAG_CANCELED_LONG_PRESS) == 0) {
                     if (mGuideVisible && mSelectedProgramView instanceof ProgramGridCell && mSelectedProgram != null && mSelectedProgram.getChannelId() != null) {
-                        if (mSelectedProgram.getStartDate().isBefore(LocalDateTime.now()))
+                        if (mSelectedProgram.getStartDate().isBefore(LocalDateTime.now()) && mSelectedProgram.getTimerId() == null)
                             switchChannel(mSelectedProgram.getChannelId());
                         else
                             showProgramOptions();
