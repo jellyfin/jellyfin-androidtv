@@ -14,7 +14,6 @@ class MxExternalPlayerApi : ExternalPlayerApi {
 	companion object {
 		val PACKAGE_NAMES = arrayOf(
 			"com.mxtech.videoplayer.ad",
-			// Just Player implements the same API
 			"com.brouken.player",
 		)
 
