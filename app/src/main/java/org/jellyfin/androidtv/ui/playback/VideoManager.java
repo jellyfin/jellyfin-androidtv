@@ -59,8 +59,10 @@ import org.koin.java.KoinJavaComponent;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import io.github.peerless2012.ass.media.AssHandler;
 import io.github.peerless2012.ass.media.AssHandlerConfig;
@@ -87,6 +89,13 @@ public class VideoManager {
     private long mMetaDuration = -1;
     private long lastExoPlayerPosition = -1;
     private boolean nightModeEnabled;
+
+    /**
+     * Jellyfin media stream indexes of embedded text subtitles that are also available as a
+     * server extracted (sidecar) subtitle track.
+     */
+    private final Set<Integer> mSidecarSubtitleIndexes = new HashSet<>();
+    private boolean mSubtitleParseRecoveryAttempted = false;
 
     public boolean isContracted = false;
 
@@ -142,6 +151,7 @@ public class VideoManager {
             @Override
             public void onPlayerError(@NonNull PlaybackException error) {
                 Timber.e("***** Got error from player");
+                if (recoverFromSubtitleParseError(error)) return;
                 if (mPlaybackControllerNotifiable != null) mPlaybackControllerNotifiable.onError();
                 stopProgressLoop();
             }
@@ -386,6 +396,57 @@ public class VideoManager {
         return flags;
     }
 
+    /**
+     * Whether there is a server extracted (sidecar) subtitle track available for this Jellyfin
+     * subtitle stream index.
+     */
+    public boolean hasSidecarSubtitle(int streamIndex) {
+        return mSidecarSubtitleIndexes.contains(streamIndex);
+    }
+
+    /**
+     * The Media3 Matroska extractor can crash while parsing embedded subtitle tracks
+     * ("No valid varint length mask found"), which aborts playback even though the video and
+     * audio streams are fine. When that happens, keep playing from the current position with all
+     * text tracks disabled. Subtitle selection is re-applied on the next prepared event, which
+     * uses the server sidecar track when one is available.
+     */
+    private boolean recoverFromSubtitleParseError(@NonNull PlaybackException error) {
+        if (mSubtitleParseRecoveryAttempted || !isSubtitleParseError(error) || mExoPlayer == null) {
+            return false;
+        }
+        mSubtitleParseRecoveryAttempted = true;
+
+        long resumePosition = Math.max(0, getCurrentPosition());
+        Timber.w("Recovering from embedded subtitle parsing error at %s ms", resumePosition);
+
+        try {
+            mExoPlayer.setTrackSelectionParameters(mExoPlayer.getTrackSelectionParameters().buildUpon()
+                    .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                    .build());
+            mExoPlayer.prepare();
+            mExoPlayer.seekTo(resumePosition);
+            mExoPlayer.play();
+            return true;
+        } catch (Exception e) {
+            Timber.e(e, "Failed to recover from embedded subtitle parsing error");
+            return false;
+        }
+    }
+
+    private boolean isSubtitleParseError(@NonNull PlaybackException error) {
+        Throwable cause = error;
+        while (cause != null) {
+            String message = cause.getMessage();
+            if (message != null && message.contains("No valid varint length mask")) {
+                return true;
+            }
+            cause = cause.getCause() == cause ? null : cause.getCause();
+        }
+        return false;
+    }
+
     public void setMediaStreamInfo(ApiClient api, StreamInfo streamInfo) {
         String path = streamInfo.getMediaUrl();
         if (path == null) {
@@ -397,6 +458,8 @@ public class VideoManager {
         try {
             // Add external subtitles
             List<MediaItem.SubtitleConfiguration> subtitleConfigurations = new ArrayList<>();
+            mSidecarSubtitleIndexes.clear();
+            mSubtitleParseRecoveryAttempted = false;
             for (MediaStream mediaStream : streamInfo.getMediaSource().getMediaStreams()) {
                 if (mediaStream.getType() != MediaStreamType.SUBTITLE) continue;
 
@@ -411,6 +474,29 @@ public class VideoManager {
                             .build();
                     Timber.i("Adding subtitle track %s of type %s", subtitleConfiguration.uri, subtitleConfiguration.mimeType);
                     subtitleConfigurations.add(subtitleConfiguration);
+                } else if (mediaStream.getDeliveryMethod() == SubtitleDeliveryMethod.EMBED
+                        && VideoManagerHelperKt.isTextSubtitleStream(mediaStream)
+                        && streamInfo.getItemId() != null
+                        && streamInfo.getMediaSourceId() != null) {
+                    // Embedded text subtitles are parsed inside the player, which can crash near
+                    // the end of some containers. Fetch the stream from the server instead so
+                    // subtitles keep working without the in-container track being parsed.
+                    Uri subtitleUri = Uri.parse(VideoManagerHelperKt.getSidecarSubtitleUrl(
+                            api,
+                            streamInfo.getItemId(),
+                            streamInfo.getMediaSourceId(),
+                            mediaStream.getIndex()
+                    ));
+                    MediaItem.SubtitleConfiguration subtitleConfiguration = new MediaItem.SubtitleConfiguration.Builder(subtitleUri)
+                            .setId("JF_SIDECAR:" + mediaStream.getIndex())
+                            .setMimeType(VideoManagerHelperKt.getSidecarSubtitleMimeType())
+                            .setLanguage(mediaStream.getLanguage())
+                            .setLabel(mediaStream.getDisplayTitle())
+                            .setSelectionFlags(getSubtitleSelectionFlags(mediaStream))
+                            .build();
+                    Timber.i("Adding sidecar subtitle track %s for embedded stream %s", subtitleConfiguration.uri, mediaStream.getIndex());
+                    subtitleConfigurations.add(subtitleConfiguration);
+                    mSidecarSubtitleIndexes.add(mediaStream.getIndex());
                 }
             }
 
