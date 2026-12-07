@@ -525,6 +525,8 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         if (mCurrentOptions != null && item.getId().equals(mCurrentOptions.getItemId())) {
             internalOptions.setSubtitleStreamIndex(mCurrentOptions.getSubtitleStreamIndex());
             internalOptions.setAudioStreamIndex(mCurrentOptions.getAudioStreamIndex());
+        } else if ("".equals(videoQueueManager.getValue().getLastPlayedSubtitleLanguageIsoCode())) {
+            internalOptions.setSubtitleStreamIndex(-1);
         }
         if (forcedSubtitleIndex != null) {
             internalOptions.setSubtitleStreamIndex(forcedSubtitleIndex);
@@ -1250,9 +1252,9 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                 // Make sure the requested subtitles are enabled when external/embedded
                 Integer currentSubtitleIndex = mCurrentOptions.getSubtitleStreamIndex();
                 if (currentSubtitleIndex == null) currentSubtitleIndex = -1;
-                PlaybackControllerHelperKt.setSubtitleIndex(this, currentSubtitleIndex, true);
+                PlaybackControllerSubtitleHelperKt.setSubtitleIndex(this, currentSubtitleIndex, true);
             } else {
-                PlaybackControllerHelperKt.disableDefaultSubtitles(this);
+                PlaybackControllerSubtitleHelperKt.disableDefaultSubtitles(this);
             }
 
             // select an audio track
