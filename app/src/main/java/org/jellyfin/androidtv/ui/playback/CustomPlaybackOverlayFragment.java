@@ -482,18 +482,19 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
                     leanbackOverlayFragment.hideOverlay();
                 }
 
-                if (binding.skipOverlay.getVisible()) {
+                Long skipTarget = binding.skipOverlay.getTargetPositionMs();
+                if (skipTarget != null) {
                     // Hide without doing anything
                     if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_BUTTON_B || keyCode == KeyEvent.KEYCODE_ESCAPE) {
-                        clearSkipOverlay();
+                        binding.skipOverlay.dismiss();
                         return true;
                     }
 
                     // Hide with seek
                     if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
-                        playbackControllerContainer.getValue().getPlaybackController().seek(binding.skipOverlay.getTargetPositionMs(), true);
+                        binding.skipOverlay.dismiss();
+                        playbackControllerContainer.getValue().getPlaybackController().seek(skipTarget, true);
                         leanbackOverlayFragment.setShouldShowOverlay(false);
-                        if (binding != null) clearSkipOverlay();
                         return true;
                     }
                 }
@@ -1273,10 +1274,6 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
                 prepareChapterAdapter();
             }
         }
-    }
-
-    public void clearSkipOverlay() {
-        binding.skipOverlay.setTargetPositionMs(null);
     }
 
     private void prepareChapterAdapter() {

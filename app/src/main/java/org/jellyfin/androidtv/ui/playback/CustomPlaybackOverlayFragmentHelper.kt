@@ -194,6 +194,6 @@ fun CustomPlaybackOverlayFragment.recordProgram(program: BaseItemDto, isSeries: 
 	}
 }
 
-fun CustomPlaybackOverlayFragment.askToSkip(position: Duration) {
-	binding.skipOverlay.targetPosition = position
+fun CustomPlaybackOverlayFragment.setSkipSegments(segments: List<OpenEndRange<Duration>>) {
+	binding.skipOverlay.setSegments(segments)
 }
