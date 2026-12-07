@@ -1,5 +1,7 @@
 package org.jellyfin.androidtv.data.compat;
 
+import androidx.annotation.NonNull;
+
 import org.jellyfin.sdk.model.api.MediaSourceInfo;
 import org.jellyfin.sdk.model.api.MediaStream;
 import org.jellyfin.sdk.model.api.MediaStreamType;
@@ -71,6 +73,7 @@ public class StreamInfo {
         MediaSource = value;
     }
 
+    @NonNull
     public final SubtitleDeliveryMethod getSubtitleDeliveryMethod() {
         if (MediaSource == null) return SubtitleDeliveryMethod.DROP;
         Integer subtitleStreamIndex = MediaSource.getDefaultSubtitleStreamIndex();
