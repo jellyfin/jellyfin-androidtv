@@ -1252,9 +1252,9 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                 // Make sure the requested subtitles are enabled when external/embedded
                 Integer currentSubtitleIndex = mCurrentOptions.getSubtitleStreamIndex();
                 if (currentSubtitleIndex == null) currentSubtitleIndex = -1;
-                PlaybackControllerSubtitleHelperKt.setSubtitleIndex(this, currentSubtitleIndex, true);
+                PlaybackControllerHelperKt.setSubtitleIndex(this, currentSubtitleIndex, true);
             } else {
-                PlaybackControllerSubtitleHelperKt.disableDefaultSubtitles(this);
+                PlaybackControllerHelperKt.disableDefaultSubtitles(this);
             }
 
             // select an audio track
