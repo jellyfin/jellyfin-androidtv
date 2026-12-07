@@ -49,6 +49,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 
 import kotlin.Lazy;
@@ -130,7 +131,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     }
 
     public PlaybackController(List<BaseItemDto> items, CustomPlaybackOverlayFragment fragment, int startIndex) {
-        mItems = items;
+        mItems = items != null ? new ArrayList<>(items) : null;
         mCurrentIndex = 0;
         if (items != null && startIndex > 0 && startIndex < items.size()) {
             mCurrentIndex = startIndex;
@@ -163,8 +164,22 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     }
 
     public void setItems(List<BaseItemDto> items) {
-        mItems = items;
+        mItems = items != null ? new ArrayList<>(items) : null;
         mCurrentIndex = 0;
+    }
+
+    public void addItems(@Nullable List<BaseItemDto> items) {
+        if (items == null || items.isEmpty()) return;
+
+        if (mItems == null) {
+            mItems = new ArrayList<>(items);
+        } else {
+            mItems.addAll(items);
+        }
+
+        if (mFragment != null && mFragment.leanbackOverlayFragment != null && mFragment.leanbackOverlayFragment.getPlayerGlue() != null) {
+            mFragment.leanbackOverlayFragment.onFullyInitialized();
+        }
     }
 
     public float getPlaybackSpeed() {
