@@ -10,4 +10,9 @@ kotlin {
 
 repositories {
 	mavenCentral()
+	google()
+}
+
+dependencies {
+	implementation(libs.android.gradle.common.api)
 }
