@@ -25,6 +25,8 @@ import org.jellyfin.androidtv.preference.constant.StillWatchingBehavior;
 import org.jellyfin.androidtv.preference.constant.ZoomMode;
 import org.jellyfin.androidtv.ui.InteractionTrackerViewModel;
 import org.jellyfin.androidtv.ui.livetv.TvManager;
+import org.jellyfin.androidtv.ui.playback.subtitle.secondary.SecondarySubtitleController;
+import org.jellyfin.androidtv.ui.playback.subtitle.secondary.SecondarySubtitleRenderer;
 import org.jellyfin.androidtv.util.TimeUtils;
 import org.jellyfin.androidtv.util.Utils;
 import org.jellyfin.androidtv.util.apiclient.ReportingHelper;
@@ -87,6 +89,8 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     protected VideoOptions mCurrentOptions;
     private int mDefaultAudioIndex = -1;
     protected boolean burningSubs = false;
+    @Nullable
+    private SecondarySubtitleController secondarySubtitleController;
 
     // The server does not update the subtitle delivery method when alwaysBurnInSubtitleWhenTranscoding
     // is set, so we need to assume subs are burned in when transcoding with the option enabled.
@@ -162,6 +166,24 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         mVideoManager.setZoom(userPreferences.getValue().get(UserPreferences.Companion.getPlayerZoomMode()));
         mFragment = fragment;
         directStreamLiveTv = userPreferences.getValue().get(UserPreferences.Companion.getLiveTvDirectPlayEnabled());
+
+        releaseSecondarySubtitles();
+        SecondarySubtitleRenderer secondarySubtitleRenderer = mgr.getSecondarySubtitleRenderer();
+        if (secondarySubtitleRenderer != null) {
+            secondarySubtitleController = SecondarySubtitleController.create(fragment.requireContext(), api.getValue(), secondarySubtitleRenderer, videoQueueManager.getValue());
+        }
+    }
+
+    @Nullable
+    public SecondarySubtitleController getSecondarySubtitleController() {
+        return secondarySubtitleController;
+    }
+
+    private void releaseSecondarySubtitles() {
+        if (secondarySubtitleController != null) {
+            secondarySubtitleController.release();
+            secondarySubtitleController = null;
+        }
     }
 
     public void setItems(List<BaseItemDto> items) {
@@ -643,6 +665,10 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             return;
         }
 
+        if (secondarySubtitleController != null) {
+            secondarySubtitleController.bind(item.getId(), response.getMediaSource(), isLiveTv);
+        }
+
         // get subtitle info - prefer saved language preference over server default
         Integer defaultSubtitleIndex = response.getMediaSource().getDefaultSubtitleStreamIndex();
         String lastSubtitleLanguage = videoQueueManager.getValue().getLastPlayedSubtitleLanguageIsoCode();
@@ -904,6 +930,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             mFragment.closePlayer();
         }
         stop();
+        releaseSecondarySubtitles();
         if (mVideoManager != null)
             mVideoManager.destroy();
         mFragment = null;
@@ -1256,6 +1283,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             } else {
                 PlaybackControllerHelperKt.disableDefaultSubtitles(this);
             }
+            PlaybackControllerHelperKt.updateSecondarySubtitles(this);
 
             // select an audio track
             int eligibleAudioTrack = mDefaultAudioIndex;

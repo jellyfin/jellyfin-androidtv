@@ -42,7 +42,7 @@ class SecondarySubtitleRenderer(
 	private val player: Player,
 	private val primaryView: SubtitleView,
 	private val appearance: SubtitleAppearance,
-) {
+) : SecondarySubtitleController.Display {
 	/**
 	 * How the primary subtitle is shown.
 	 */
@@ -93,7 +93,7 @@ class SecondarySubtitleRenderer(
 	/**
 	 * How the primary subtitle is shown. Changing it moves the secondary back to the bottom until the primary shows something.
 	 */
-	var primaryMode: PrimaryMode = PrimaryMode.NONE
+	override var primaryMode: PrimaryMode = PrimaryMode.NONE
 		set(value) {
 			if (field == value) return
 			field = value
@@ -158,7 +158,7 @@ class SecondarySubtitleRenderer(
 	 * Shows the cues of [timeline], or nothing when it's null. A new timeline starts at the bottom until the primary shows
 	 * something.
 	 */
-	fun setTimeline(timeline: SubtitleCueTimeline<Cue>?) {
+	override fun setTimeline(timeline: SubtitleCueTimeline<Cue>?) {
 		if (released) return
 		this.timeline = timeline
 		placement.reset()
@@ -281,7 +281,7 @@ class SecondarySubtitleRenderer(
 		val defaultTextSizePx = appearance.textSizePx(context)
 		textPaint.textSize = defaultTextSizePx
 
-		val paddingX = (defaultTextSizePx * TEXT_PADDING_RATIO + 0.5f).toInt()
+		val paddingX = (defaultTextSizePx * TEXT_PADDING_RATIO).roundToInt()
 		var availableWidth = area.width - paddingX * 2
 		if (cue.size != Cue.DIMEN_UNSET) availableWidth = (availableWidth * cue.size).toInt()
 		if (availableWidth <= 0) return null
