@@ -38,6 +38,7 @@ import org.jellyfin.sdk.model.api.ItemSortBy;
 import org.jellyfin.sdk.model.api.SortOrder;
 import org.jellyfin.sdk.model.api.request.GetAlbumArtistsRequest;
 import org.jellyfin.sdk.model.api.request.GetArtistsRequest;
+import org.jellyfin.sdk.model.api.request.GetEpisodesRequest;
 import org.jellyfin.sdk.model.api.request.GetItemsRequest;
 import org.jellyfin.sdk.model.api.request.GetLatestMediaRequest;
 import org.jellyfin.sdk.model.api.request.GetLiveTvChannelsRequest;
@@ -59,6 +60,7 @@ import timber.log.Timber;
 public class ItemRowAdapter extends MutableObjectAdapter<Object> {
     private GetItemsRequest mQuery;
     private GetNextUpRequest mNextUpQuery;
+    private GetEpisodesRequest mNextEpisodesQuery;
     private GetSeasonsRequest mSeasonQuery;
     private GetUpcomingEpisodesRequest mUpcomingQuery;
     private GetSimilarItemsRequest mSimilarQuery;
@@ -199,6 +201,15 @@ public class ItemRowAdapter extends MutableObjectAdapter<Object> {
         queryType = QueryType.NextUp;
         this.preferParentThumb = preferParentThumb;
         this.staticHeight = true;
+    }
+
+    public ItemRowAdapter(Context context, GetEpisodesRequest query, Presenter presenter, MutableObjectAdapter<Row> parent) {
+        super(presenter);
+        this.context = context;
+        mParent = parent;
+        mNextEpisodesQuery = query;
+        queryType = QueryType.NextEpisodes;
+        staticHeight = true;
     }
 
     public ItemRowAdapter(Context context, GetSeriesTimersRequest query, Presenter presenter, MutableObjectAdapter<Row> parent) {
@@ -583,6 +594,9 @@ public class ItemRowAdapter extends MutableObjectAdapter<Object> {
                 break;
             case NextUp:
                 ItemRowAdapterHelperKt.retrieveNextUpItems(this, api.getValue(), mNextUpQuery);
+                break;
+            case NextEpisodes:
+                ItemRowAdapterHelperKt.retrieveNextEpisodes(this, api.getValue(), mNextEpisodesQuery);
                 break;
             case LatestItems:
                 ItemRowAdapterHelperKt.retrieveLatestMedia(this, api.getValue(), mLatestQuery);
