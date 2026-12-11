@@ -61,6 +61,8 @@ class QueueService internal constructor() : PlayerService(), Queue {
 			.filterIsInstance<PlayerBackendEvent.MediaStreamEnded>()
 			.onEach { event ->
 				val currentEntry = event.stream.queueEntry
+				if (currentEntry !== _entry.value) return@onEach
+
 				val repeat = state.repeatMode.value != RepeatMode.NONE
 				val nextEntry = next(usePlaybackOrder = true, useRepeatMode = true)
 
@@ -122,6 +124,7 @@ class QueueService internal constructor() : PlayerService(), Queue {
 
 	override suspend fun removeEntry(entry: QueueEntry) {
 		val index = indexOf(entry) ?: return
+		val isCurrentEntry = _entry.value == entry
 
 		// Add to removed list
 		removedEntries++
@@ -132,15 +135,27 @@ class QueueService internal constructor() : PlayerService(), Queue {
 		// Update indices
 		currentQueueIndicesPlayed.removeAll { it == index }
 		currentQueueIndicesPlayed.replaceAll { if (it > index) it - 1 else it }
-		if (_entryIndex.value >= index) _entryIndex.value -= 1
+		if (!isCurrentEntry && _entryIndex.value > index) _entryIndex.value -= 1
 
 		orderIndexProvider.notifyRemoved(index)
 
-		// Play next entry if the removed entry is currently the active one
-		if (_entry.value == entry) next(usePlaybackOrder = true, useRepeatMode = false)
-
 		// Update emitted entries
 		_entries.value = fetchedEntries.toList()
+
+		// Play next entry if the removed entry is currently the active one
+		if (isCurrentEntry) {
+			val nextCurrentIndex = if (orderIndexProvider is DefaultOrderIndexProvider) index - 1 else Queue.INDEX_NONE
+			val nextIndex = orderIndexProvider
+				.provideIndices(1, estimatedSize, currentQueueIndicesPlayed, nextCurrentIndex)
+				.firstOrNull()
+
+			if (nextIndex != null) {
+				orderIndexProvider.useNextIndex()
+				setIndex(nextIndex, saveHistory = false)
+			} else {
+				setIndex(Queue.INDEX_NONE, saveHistory = false)
+			}
+		}
 	}
 
 	override fun clear() {
@@ -148,10 +163,12 @@ class QueueService internal constructor() : PlayerService(), Queue {
 		currentSupplierIndex = 0
 		currentSupplierEntryIndex = 0
 		fetchedEntries.clear()
+		removedEntries = 0
 		_entries.value = emptyList()
 		_entry.value = null
 		_entryIndex.value = Queue.INDEX_NONE
 		currentQueueIndicesPlayed.clear()
+		orderIndexProvider.reset()
 	}
 
 	// Preloading
@@ -164,11 +181,13 @@ class QueueService internal constructor() : PlayerService(), Queue {
 			RepeatMode.NONE -> provider.provideIndices(amount, estimatedSize, currentQueueIndicesPlayed, _entryIndex.value)
 
 			RepeatMode.REPEAT_ENTRY_ONCE -> buildList(amount) {
-				add(_entryIndex.value)
-				addAll(provider.provideIndices(amount - 1, estimatedSize, currentQueueIndicesPlayed, _entryIndex.value))
+				if (_entryIndex.value != Queue.INDEX_NONE) add(_entryIndex.value)
+				addAll(provider.provideIndices(amount - size, estimatedSize, currentQueueIndicesPlayed, _entryIndex.value))
 			}.take(amount)
 
-			RepeatMode.REPEAT_ENTRY_INFINITE -> List(amount) { _entryIndex.value }
+			RepeatMode.REPEAT_ENTRY_INFINITE ->
+				if (_entryIndex.value != Queue.INDEX_NONE) List(amount) { _entryIndex.value }
+				else emptyList()
 		}
 	}
 
