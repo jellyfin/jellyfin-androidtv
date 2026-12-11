@@ -435,7 +435,7 @@
     <string name="color_pink">Ljósareyður</string>
     <string name="not_set">Ósett</string>
     <string name="segment_type_intro">Inngangir</string>
-    <string name="segment_type_outro">Endar</string>
+    <string name="segment_type_outro">Rullutekstir</string>
     <string name="settings_description">Tillaga appina til tín tørv</string>
     <string name="speech_error_no_permission">Vantar rættindi at brúka ljóðtakið. Vinaliga játta rættindini í kervistillingum.</string>
     <string name="color_custom">Tillaga lit</string>
