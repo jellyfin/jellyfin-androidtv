@@ -1,6 +1,7 @@
 package org.jellyfin.playback.core.queue.order
 
 import kotlin.math.min
+import kotlin.random.Random
 
 internal class ShuffleOrderIndexProvider : OrderIndexProvider {
 	private val nextIndices = mutableListOf<Int>()
@@ -13,22 +14,29 @@ internal class ShuffleOrderIndexProvider : OrderIndexProvider {
 		playedIndices: Collection<Int>,
 		currentIndex: Int,
 	): Collection<Int> {
-		val remainingItemsSize = size - playedIndices.size
-		return if (remainingItemsSize <= 0) {
-			emptyList()
-		} else {
-			val remainingIndices = (0..size).filterNot {
-				it in playedIndices || it in nextIndices
-			}
+		if (amount <= 0 || size <= 0) return emptyList()
 
-			List(min(amount, remainingItemsSize)) { i ->
-				if (i < nextIndices.lastIndex) {
-					nextIndices[i]
-				} else {
-					val index = remainingIndices.random()
-					nextIndices.add(index)
-					index
-				}
+		val excluded = buildSet {
+			addAll(playedIndices)
+			if (currentIndex in 0 until size) add(currentIndex)
+		}
+
+		nextIndices.removeAll { it !in 0 until size || it in excluded }
+
+		val remainingIndices = (0 until size).filterNotTo(mutableListOf()) {
+			it in excluded || it in nextIndices
+		}
+
+		val totalAvailable = nextIndices.size + remainingIndices.size
+		if (totalAvailable <= 0) return emptyList()
+
+		return List(min(amount, totalAvailable)) { i ->
+			if (i <= nextIndices.lastIndex) {
+				nextIndices[i]
+			} else {
+				val index = remainingIndices.removeAt(Random.nextInt(remainingIndices.size))
+				nextIndices.add(index)
+				index
 			}
 		}
 	}
@@ -39,6 +47,6 @@ internal class ShuffleOrderIndexProvider : OrderIndexProvider {
 	}
 
 	override fun useNextIndex() {
-		nextIndices.removeAt(0)
+		nextIndices.removeFirstOrNull()
 	}
 }
