@@ -87,6 +87,17 @@ public class VideoManager {
     private PlayerView mExoPlayerView;
     private Handler mHandler = new Handler();
 
+    /**
+     * Delay before showing the buffering indicator, so normal (fast) starts do not flash a
+     * loading icon. A real stall still shows it.
+     */
+    private static final long BUFFERING_INDICATOR_DELAY_MS = 3000;
+    private final Runnable mShowBufferingIndicator = () -> {
+        if (mExoPlayerView != null) {
+            mExoPlayerView.setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS);
+        }
+    };
+
     private long mMetaDuration = -1;
     private long lastExoPlayerPosition = -1;
     private boolean nightModeEnabled;
@@ -129,7 +140,7 @@ public class VideoManager {
 
         mExoPlayerView = view.findViewById(R.id.exoPlayerView);
         mExoPlayerView.setPlayer(mExoPlayer);
-        mExoPlayerView.setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS);
+        mExoPlayerView.setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER);
         int strokeColor = userPreferences.get(UserPreferences.Companion.getSubtitleTextStrokeColor()).intValue();
         int textWeight = userPreferences.get(UserPreferences.Companion.getSubtitlesTextWeight());
         CaptionStyleCompat subtitleStyle = new CaptionStyleCompat(
@@ -172,8 +183,13 @@ public class VideoManager {
 
             @Override
             public void onPlaybackStateChanged(int playbackState) {
+                mHandler.removeCallbacks(mShowBufferingIndicator);
+
                 if (playbackState == Player.STATE_BUFFERING) {
                     Timber.d("Player is buffering");
+                    mHandler.postDelayed(mShowBufferingIndicator, BUFFERING_INDICATOR_DELAY_MS);
+                } else if (mExoPlayerView != null) {
+                    mExoPlayerView.setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER);
                 }
 
                 if (playbackState == Player.STATE_ENDED) {
@@ -699,6 +715,7 @@ public class VideoManager {
 
     public void destroy() {
         mPlaybackControllerNotifiable = null;
+        mHandler.removeCallbacks(mShowBufferingIndicator);
         stopPlayback();
         releasePlayer();
     }
