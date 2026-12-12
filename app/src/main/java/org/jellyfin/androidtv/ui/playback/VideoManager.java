@@ -57,6 +57,7 @@ import org.jellyfin.sdk.model.api.MediaStreamType;
 import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod;
 import org.koin.java.KoinJavaComponent;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -128,6 +129,7 @@ public class VideoManager {
 
         mExoPlayerView = view.findViewById(R.id.exoPlayerView);
         mExoPlayerView.setPlayer(mExoPlayer);
+        mExoPlayerView.setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS);
         int strokeColor = userPreferences.get(UserPreferences.Companion.getSubtitleTextStrokeColor()).intValue();
         int textWeight = userPreferences.get(UserPreferences.Companion.getSubtitlesTextWeight());
         CaptionStyleCompat subtitleStyle = new CaptionStyleCompat(
@@ -481,7 +483,16 @@ public class VideoManager {
                     // Embedded text subtitles are parsed inside the player, which can crash near
                     // the end of some containers. Fetch the stream from the server instead so
                     // subtitles keep working without the in-container track being parsed.
-                    Uri subtitleUri = Uri.parse(VideoManagerHelperKt.getSidecarSubtitleUrl(
+                    // Prefer the local copy, requesting the extraction while the video is playing
+                    // can stall playback on slower servers.
+                    File cachedSubtitle = EmbeddedSubtitleCacheKt.getCachedSidecarSubtitleFile(
+                            mActivity,
+                            streamInfo,
+                            mediaStream.getIndex()
+                    );
+                    Uri subtitleUri = cachedSubtitle != null
+                            ? Uri.fromFile(cachedSubtitle)
+                            : Uri.parse(VideoManagerHelperKt.getSidecarSubtitleUrl(
                             api,
                             streamInfo.getItemId(),
                             streamInfo.getMediaSourceId(),
@@ -494,7 +505,7 @@ public class VideoManager {
                             .setLabel(mediaStream.getDisplayTitle())
                             .setSelectionFlags(getSubtitleSelectionFlags(mediaStream))
                             .build();
-                    Timber.i("Adding sidecar subtitle track %s for embedded stream %s", subtitleConfiguration.uri, mediaStream.getIndex());
+                    Timber.i("Adding sidecar subtitle track %s (%s) for embedded stream %s", subtitleConfiguration.uri, cachedSubtitle != null ? "cached" : "server", mediaStream.getIndex());
                     subtitleConfigurations.add(subtitleConfiguration);
                     mSidecarSubtitleIndexes.add(mediaStream.getIndex());
                 }

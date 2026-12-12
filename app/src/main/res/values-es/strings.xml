@@ -243,6 +243,7 @@
     <string name="msg_no_items">No hay elementos para reproducir</string>
     <string name="too_many_errors">Demasiados errores. Deteniendo la reproducción</string>
     <string name="player_error">Se ha encontrado un error en el reproductor. Re-intentando…</string>
+    <string name="msg_preparing_subtitles">Preparando subtítulos…</string>
     <string name="msg_live_tv_prev">¿Desea cargar las %1$d horas anteriores?</string>
     <string name="msg_live_tv_next">¿Cargar las próximas %1$d horas?</string>
     <string name="episode_missing_message_2">Este episodio no está presente en la biblioteca. La reproducción se detendrá.</string>

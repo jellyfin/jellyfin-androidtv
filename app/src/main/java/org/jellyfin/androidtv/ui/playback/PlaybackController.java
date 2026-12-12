@@ -675,6 +675,20 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         Timber.i("default audio index set to %s remote default %s", mDefaultAudioIndex, response.getMediaSource().getDefaultAudioStreamIndex());
         Timber.i("default sub index set to %s remote default %s", mCurrentOptions.getSubtitleStreamIndex(), response.getMediaSource().getDefaultSubtitleStreamIndex());
 
+        // Fetch an extracted copy of the embedded subtitle before playback starts. Requesting it
+        // while the video is playing can stall the video download. No-op when not needed.
+        EmbeddedSubtitleCacheKt.prefetchEmbeddedSubtitle(this, response, mCurrentOptions.getSubtitleStreamIndex(), () -> {
+            if (!hasInitializedVideoManager() || !hasFragment() || mCurrentStreamInfo != response) {
+                Timber.w("Playback cancelled or replaced while preparing the embedded subtitle");
+                return null;
+            }
+
+            continueStartItem(item, position, response);
+            return null;
+        });
+    }
+
+    private void continueStartItem(BaseItemDto item, long position, StreamInfo response) {
         Long mbPos = position * 10000;
 
         // set refresh rate

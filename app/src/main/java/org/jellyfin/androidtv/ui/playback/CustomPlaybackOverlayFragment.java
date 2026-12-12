@@ -10,13 +10,16 @@ import android.os.AsyncTask;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.KeyEvent;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
 
@@ -681,6 +684,32 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
             Utils.showToast(requireContext(), R.string.msg_cannot_play_time);
             return;
         }
+    }
+
+    private ProgressBar loadingIndicator;
+
+    /**
+     * Shows a blocking progress indicator, used while an embedded subtitle is extracted before
+     * playback starts.
+     */
+    public void showLoadingIndicator() {
+        if (binding == null) return;
+
+        if (loadingIndicator == null) {
+            loadingIndicator = new ProgressBar(requireContext());
+            loadingIndicator.setLayoutParams(new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.CENTER
+            ));
+            binding.getRoot().addView(loadingIndicator);
+        }
+
+        loadingIndicator.setVisibility(View.VISIBLE);
+    }
+
+    public void hideLoadingIndicator() {
+        if (loadingIndicator != null) loadingIndicator.setVisibility(View.GONE);
     }
 
     @Override
