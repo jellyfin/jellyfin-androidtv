@@ -2,21 +2,17 @@ package org.jellyfin.androidtv.ui.playback;
 
 import android.app.Activity;
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.Typeface;
 import android.media.audiofx.DynamicsProcessing;
 import android.media.audiofx.DynamicsProcessing.Limiter;
 import android.media.audiofx.Equalizer;
 import android.net.Uri;
 import android.os.Handler;
-import android.util.TypedValue;
 import android.view.View;
 import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
-import androidx.core.graphics.TypefaceCompat;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.Format;
@@ -43,7 +39,6 @@ import androidx.media3.extractor.DefaultExtractorsFactory;
 import androidx.media3.extractor.ExtractorsFactory;
 import androidx.media3.extractor.ts.TsExtractor;
 import androidx.media3.ui.AspectRatioFrameLayout;
-import androidx.media3.ui.CaptionStyleCompat;
 import androidx.media3.ui.PlayerView;
 
 import org.jellyfin.androidtv.R;
@@ -51,6 +46,8 @@ import org.jellyfin.androidtv.data.compat.StreamInfo;
 import org.jellyfin.androidtv.preference.UserPreferences;
 import org.jellyfin.androidtv.preference.constant.BufferLength;
 import org.jellyfin.androidtv.preference.constant.ZoomMode;
+import org.jellyfin.androidtv.ui.playback.subtitle.secondary.SecondarySubtitleRenderer;
+import org.jellyfin.androidtv.ui.playback.subtitle.secondary.SubtitleAppearance;
 import org.jellyfin.sdk.api.client.ApiClient;
 import org.jellyfin.sdk.model.api.MediaStream;
 import org.jellyfin.sdk.model.api.MediaStreamType;
@@ -82,6 +79,7 @@ public class VideoManager {
     private PlaybackOverlayFragmentHelper _helper;
     public ExoPlayer mExoPlayer;
     private PlayerView mExoPlayerView;
+    private SecondarySubtitleRenderer mSecondarySubtitleRenderer;
     private Handler mHandler = new Handler();
 
     private long mMetaDuration = -1;
@@ -119,24 +117,15 @@ public class VideoManager {
 
         mExoPlayerView = view.findViewById(R.id.exoPlayerView);
         mExoPlayerView.setPlayer(mExoPlayer);
-        int strokeColor = userPreferences.get(UserPreferences.Companion.getSubtitleTextStrokeColor()).intValue();
-        int textWeight = userPreferences.get(UserPreferences.Companion.getSubtitlesTextWeight());
-        CaptionStyleCompat subtitleStyle = new CaptionStyleCompat(
-                userPreferences.get(UserPreferences.Companion.getSubtitlesTextColor()).intValue(),
-                userPreferences.get(UserPreferences.Companion.getSubtitlesBackgroundColor()).intValue(),
-                Color.TRANSPARENT,
-                Color.alpha(strokeColor) == 0 ? CaptionStyleCompat.EDGE_TYPE_NONE : CaptionStyleCompat.EDGE_TYPE_OUTLINE,
-                strokeColor,
-                TypefaceCompat.create(activity, Typeface.DEFAULT, textWeight, false)
-        );
-        mExoPlayerView.getSubtitleView().setFixedTextSize(TypedValue.COMPLEX_UNIT_DIP, userPreferences.get(UserPreferences.Companion.getSubtitlesTextSize()));
-        mExoPlayerView.getSubtitleView().setBottomPaddingFraction(userPreferences.get(UserPreferences.Companion.getSubtitlesOffsetPosition()));
-        mExoPlayerView.getSubtitleView().setStyle(subtitleStyle);
+        SubtitleAppearance subtitleAppearance = SubtitleAppearance.fromPreferences(activity, userPreferences);
+        subtitleAppearance.applyTo(mExoPlayerView.getSubtitleView());
 
         if (assHandler != null) {
             assHandler.init(mExoPlayer);
             mExoPlayerView.getSubtitleView().addView(new AssSubtitleView(mActivity, assHandler));
         }
+
+        mSecondarySubtitleRenderer = new SecondarySubtitleRenderer(mExoPlayer, mExoPlayerView.getSubtitleView(), subtitleAppearance);
 
         mExoPlayer.addListener(new Player.Listener() {
             @Override
@@ -600,6 +589,11 @@ public class VideoManager {
         mExoPlayer.setPlaybackParameters(new PlaybackParameters(speed));
     }
 
+    @Nullable
+    public SecondarySubtitleRenderer getSecondarySubtitleRenderer() {
+        return mSecondarySubtitleRenderer;
+    }
+
     public void destroy() {
         mPlaybackControllerNotifiable = null;
         stopPlayback();
@@ -608,6 +602,10 @@ public class VideoManager {
 
     private void releasePlayer() {
         _helper.setScreensaverLock(false);
+        if (mSecondarySubtitleRenderer != null) {
+            mSecondarySubtitleRenderer.release();
+            mSecondarySubtitleRenderer = null;
+        }
         if (mExoPlayer != null) {
             mExoPlayerView.setPlayer(null);
             mExoPlayer.release();
