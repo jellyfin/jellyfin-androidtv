@@ -6,8 +6,55 @@ import android.media.audiofx.Equalizer
 import androidx.core.net.toUri
 import org.jellyfin.androidtv.util.AndroidVersion
 import org.jellyfin.playback.media3.exoplayer.mapping.getFfmpegSubtitleMimeType
+import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.api.client.extensions.subtitleApi
 import org.jellyfin.sdk.model.api.MediaStream
 import timber.log.Timber
+import java.util.UUID
+
+/**
+ * Codecs that are plain-text based. The server can convert these to SRT on the fly, which makes
+ * it safe to serve them as an external (sidecar) subtitle stream. Bitmap based formats (PGS, DVD,
+ * DVB) are excluded because the server can't convert them without OCR.
+ */
+private val textSubtitleCodecs = setOf(
+	"srt",
+	"subrip",
+	"utf8",
+	"text",
+	"mov_text",
+	"webvtt",
+	"vtt",
+	"microdvd",
+	"subviewer",
+)
+
+/**
+ * Whether this subtitle stream contains plain text that the server can expose as SRT.
+ */
+fun isTextSubtitleStream(stream: MediaStream): Boolean {
+	val codec = stream.codec?.lowercase() ?: return false
+	return codec in textSubtitleCodecs
+}
+
+/**
+ * Build the URL of a server extracted (sidecar) subtitle for an embedded subtitle stream. The
+ * server converts the stream to SRT on demand, which avoids parsing text tracks inside the
+ * container on the client (the Media3 Matroska subtitle transcoder can crash mid playback).
+ */
+fun getSidecarSubtitleUrl(
+	api: ApiClient,
+	itemId: UUID,
+	mediaSourceId: String,
+	index: Int,
+): String = api.subtitleApi.getSubtitleUrl(
+	routeItemId = itemId,
+	routeMediaSourceId = mediaSourceId,
+	routeIndex = index,
+	routeFormat = "srt",
+)
+
+fun getSidecarSubtitleMimeType(): String = getFfmpegSubtitleMimeType("srt", "application/x-subrip")
 
 /**
  * Return the media type for the codec found in this media stream. First tries to infer the media type from the streams delivery URL and
