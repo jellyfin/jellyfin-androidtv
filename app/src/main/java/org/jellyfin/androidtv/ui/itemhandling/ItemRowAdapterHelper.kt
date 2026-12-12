@@ -15,6 +15,7 @@ import org.jellyfin.androidtv.data.querying.GetTrailersRequest
 import org.jellyfin.androidtv.data.repository.UserViewsRepository
 import org.jellyfin.androidtv.ui.GridButton
 import org.jellyfin.androidtv.ui.browsing.BrowseGridFragment.SortOption
+import org.jellyfin.androidtv.ui.browsing.BrowsingUtils
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.exception.InvalidStatusException
 import org.jellyfin.sdk.api.client.extensions.artistsApi
@@ -30,6 +31,7 @@ import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.SeriesTimerInfoDto
 import org.jellyfin.sdk.model.api.request.GetAlbumArtistsRequest
 import org.jellyfin.sdk.model.api.request.GetArtistsRequest
+import org.jellyfin.sdk.model.api.request.GetEpisodesRequest
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import org.jellyfin.sdk.model.api.request.GetLatestMediaRequest
 import org.jellyfin.sdk.model.api.request.GetLiveTvChannelsRequest
@@ -97,6 +99,22 @@ fun ItemRowAdapter.retrieveResumeItems(api: ApiClient, query: GetResumeItemsRequ
 	}
 }
 
+fun ItemRowAdapter.retrieveNextEpisodes(api: ApiClient, query: GetEpisodesRequest) {
+	ProcessLifecycleOwner.get().lifecycleScope.launch {
+		runCatching {
+			val response = withContext(Dispatchers.IO) {
+				api.tvShowsApi.getEpisodes(query).content
+			}
+			val items = response.items
+			setItems(items) { item, _ -> BaseItemDtoBaseRowItem(item, preferParentThumb, isStaticHeight) }
+			if (items.isEmpty()) removeRow()
+		}.fold(
+			onSuccess = { notifyRetrieveFinished() },
+			onFailure = { error -> notifyRetrieveFinished(error as? Exception) }
+		)
+	}
+}
+
 fun ItemRowAdapter.retrieveNextUpItems(api: ApiClient, query: GetNextUpRequest) {
 	ProcessLifecycleOwner.get().lifecycleScope.launch {
 		runCatching {
@@ -106,14 +124,16 @@ fun ItemRowAdapter.retrieveNextUpItems(api: ApiClient, query: GetNextUpRequest) 
 
 			// Some special flavor for series, used in FullDetailsFragment
 			val firstNextUp = response.items.firstOrNull()
-			if (query.seriesId != null && response.items.size == 1 && firstNextUp?.seasonId != null && firstNextUp.indexNumber != null) {
+			val seriesId = query.seriesId
+			val seasonId = firstNextUp?.seasonId
+			if (seriesId != null && response.items.size == 1 && seasonId != null) {
 				// If we have exactly 1 episode returned, the series is currently partially watched
 				// we want to query the server for all episodes in the same season starting from
 				// this one to create a list of all unwatched episodes
 				val episodesResponse = withContext(Dispatchers.IO) {
-					api.itemsApi.getItems(
-						parentId = firstNextUp.seasonId,
-						startIndex = firstNextUp.indexNumber,
+					api.tvShowsApi.getEpisodes(
+						BrowsingUtils.createNextEpisodesRequest(seriesId, seasonId, firstNextUp.id)
+							.copy(limit = null)
 					).content
 				}
 

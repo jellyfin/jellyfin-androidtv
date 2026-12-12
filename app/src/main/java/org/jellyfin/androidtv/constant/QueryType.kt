@@ -3,6 +3,7 @@ package org.jellyfin.androidtv.constant
 enum class QueryType {
 	Items,
 	NextUp,
+	NextEpisodes,
 	Views,
 	Season,
 	Upcoming,
