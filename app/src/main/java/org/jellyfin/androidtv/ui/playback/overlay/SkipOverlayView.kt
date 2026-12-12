@@ -12,11 +12,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,12 +25,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.base.Icon
 import org.jellyfin.androidtv.ui.base.Text
-import org.jellyfin.androidtv.ui.playback.segment.MediaSegmentRepository
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -74,65 +69,37 @@ class SkipOverlayView @JvmOverloads constructor(
 	attrs: AttributeSet? = null,
 	defStyle: Int = 0
 ) : AbstractComposeView(context, attrs, defStyle) {
-	private val _currentPosition = MutableStateFlow(Duration.ZERO)
-	private val _targetPosition = MutableStateFlow<Duration?>(null)
-	private val _skipUiEnabled = MutableStateFlow(true)
+	private var segments = emptyList<OpenEndRange<Duration>>()
+	private var activeSegment: OpenEndRange<Duration>? = null
+	private var targetPosition by mutableStateOf<Duration?>(null)
 
-	var currentPosition: Duration
-		get() = _currentPosition.value
-		set(value) {
-			_currentPosition.value = value
-		}
+	var skipUiEnabled by mutableStateOf(true)
 
-	var currentPositionMs: Long
-		get() = _currentPosition.value.inWholeMilliseconds
-		set(value) {
-			_currentPosition.value = value.milliseconds
-		}
+	val targetPositionMs: Long?
+		get() = if (skipUiEnabled) targetPosition?.inWholeMilliseconds else null
 
-	var targetPosition: Duration?
-		get() = _targetPosition.value
-		set(value) {
-			_targetPosition.value = value
-		}
+	fun setSegments(segments: List<OpenEndRange<Duration>>) {
+		this.segments = segments.sortedBy { it.start }
+		activeSegment = null
+		targetPosition = null
+	}
 
-	var targetPositionMs: Long?
-		get() = _targetPosition.value?.inWholeMilliseconds
-		set(value) {
-			_targetPosition.value = value?.milliseconds
-		}
+	fun setCurrentPositionMs(positionMs: Long) {
+		val position = positionMs.milliseconds
+		val segment = segments.lastOrNull { position in it }
+		// Keep a dismissed prompt hidden until playback leaves the segment.
+		if (segment == activeSegment) return
 
-	var skipUiEnabled: Boolean
-		get() = _skipUiEnabled.value
-		set(value) {
-			_skipUiEnabled.value = value
-		}
+		activeSegment = segment
+		targetPosition = segment?.endExclusive
+	}
 
-	val visible: Boolean
-		get() {
-			val enabled = _skipUiEnabled.value
-			val targetPosition = _targetPosition.value
-			val currentPosition = _currentPosition.value
-
-			return enabled && targetPosition != null && currentPosition <= (targetPosition - MediaSegmentRepository.SkipMinDuration)
-		}
+	fun dismiss() {
+		targetPosition = null
+	}
 
 	@Composable
 	override fun Content() {
-		val skipUiEnabled by _skipUiEnabled.collectAsState()
-		val currentPosition by _currentPosition.collectAsState()
-		val targetPosition by _targetPosition.collectAsState()
-
-		val visible by remember(skipUiEnabled, currentPosition, targetPosition) {
-			derivedStateOf { visible }
-		}
-
-		// Auto hide
-		LaunchedEffect(skipUiEnabled, targetPosition) {
-			delay(MediaSegmentRepository.AskToSkipAutoHideDuration)
-			_targetPosition.value = null
-		}
-
-		SkipOverlayComposable(visible)
+		SkipOverlayComposable(targetPositionMs != null)
 	}
 }

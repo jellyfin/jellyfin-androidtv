@@ -176,27 +176,29 @@ fun PlaybackController.applyMediaSegments(
 	item: BaseItemDto,
 	callback: () -> Unit,
 ) {
-	val mediaSegmentRepository by fragment.inject<MediaSegmentRepository>()
+	val playbackFragment = fragment ?: return
+	val mediaSegmentRepository by playbackFragment.inject<MediaSegmentRepository>()
 
-	fragment?.viewLifecycleOwnerLiveData?.value?.lifecycleScope?.launch {
-		fragment?.clearSkipOverlay()
+	playbackFragment.viewLifecycleOwnerLiveData.value?.lifecycleScope?.launch {
+		playbackFragment.setSkipSegments(emptyList())
 		val mediaSegments = runCatching {
 			mediaSegmentRepository.getSegmentsForItem(item)
 		}.getOrNull().orEmpty()
 
 		ensureActive()
-		// Playback may have ended while the media segments were loading
-		if (!hasFragment()) return@launch
+		// Playback may have moved on while the media segments were loading
+		if (fragment !== playbackFragment || currentlyPlayingItem?.id != item.id) return@launch
 
-		for (mediaSegment in mediaSegments) {
-			val action = mediaSegmentRepository.getMediaSegmentAction(mediaSegment)
-
-			when (action) {
-				MediaSegmentAction.SKIP -> addSkipAction(mediaSegment)
-				MediaSegmentAction.ASK_TO_SKIP -> addAskToSkipAction(mediaSegment)
-				MediaSegmentAction.NOTHING -> Unit
+		val skipSegments = buildList {
+			for (mediaSegment in mediaSegments) {
+				when (mediaSegmentRepository.getMediaSegmentAction(mediaSegment)) {
+					MediaSegmentAction.SKIP -> addSkipAction(mediaSegment)
+					MediaSegmentAction.ASK_TO_SKIP -> add(mediaSegment.start..<mediaSegment.end)
+					MediaSegmentAction.NOTHING -> Unit
+				}
 			}
 		}
+		playbackFragment.setSkipSegments(skipSegments)
 
 		callback()
 	}
@@ -212,18 +214,6 @@ private fun PlaybackController.addSkipAction(mediaSegment: MediaSegmentDto) {
 			fragment.lifecycleScope.launch(Dispatchers.Main) {
 				seek(mediaSegment.end.inWholeMilliseconds, true)
 			}
-		}
-		// Segments at position 0 will never be hit by ExoPlayer so we need to add a minimum value
-		.setPosition(mediaSegment.start.inWholeMilliseconds.coerceAtLeast(1))
-		.setDeleteAfterDelivery(false)
-		.send()
-}
-
-@OptIn(UnstableApi::class)
-private fun PlaybackController.addAskToSkipAction(mediaSegment: MediaSegmentDto) {
-	mVideoManager.mExoPlayer
-		.createMessage { _, _ ->
-			fragment?.askToSkip(mediaSegment.end)
 		}
 		// Segments at position 0 will never be hit by ExoPlayer so we need to add a minimum value
 		.setPosition(mediaSegment.start.inWholeMilliseconds.coerceAtLeast(1))
