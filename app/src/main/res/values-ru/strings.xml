@@ -578,6 +578,8 @@
     <string name="segment_type_intro">Интро</string>
     <string name="past_24_hours">Последние 24 часа</string>
     <string name="clear_image_cache">Очистить кэш изображений</string>
+    <string name="disable_hardware_bitmaps">Отключить аппаратные битмапы</string>
+    <string name="disable_hardware_bitmaps_summary">Использовать программное декодирование изображений. Включите, если обложки не отображаются на вашем устройстве.</string>
     <string name="preference_enable_trickplay">Включить trickplay в плеере</string>
     <string name="skip_forward_length">Длина перемотки вперед</string>
     <string name="runtime_hours_minutes">%1$dч %2$dмин</string>

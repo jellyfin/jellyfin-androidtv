@@ -536,6 +536,8 @@
     <string name="eac3">DD+</string>
     <string name="clear_image_cache">Clear image cache</string>
     <string name="clear_image_cache_content">Used: %1$s</string>
+    <string name="disable_hardware_bitmaps">Disable hardware bitmaps</string>
+    <string name="disable_hardware_bitmaps_summary">Use software bitmaps for images. Enable if posters fail to load on your device.</string>
     <string name="random">Random</string>
     <string name="unreleased">Not yet released</string>
     <string name="pref_playback_advanced">Advanced playback preferences</string>

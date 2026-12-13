@@ -192,6 +192,11 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var debuggingEnabled = booleanPreference("pref_enable_debug", false)
 
 		/**
+		 * Disable hardware bitmaps in Coil image loader (workaround for devices with broken gralloc/AHardwareBuffer)
+		 */
+		var disableHardwareBitmaps = booleanPreference("pref_disable_hardware_bitmaps", false)
+
+		/**
 		 * Use playback rewrite module for video
 		 */
 		var playbackRewriteVideoEnabled = booleanPreference("playback_new", false)

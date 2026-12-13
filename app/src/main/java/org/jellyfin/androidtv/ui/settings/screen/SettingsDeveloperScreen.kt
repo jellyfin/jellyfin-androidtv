@@ -95,5 +95,20 @@ fun SettingsDeveloperScreen() {
 				modifier = Modifier.focusKey("clear_image_cache")
 			)
 		}
+
+		item {
+			val imageLoader = koinInject<ImageLoader>()
+			var disableHardwareBitmaps by rememberPreference(userPreferences, UserPreferences.disableHardwareBitmaps)
+			ListButton(
+				headingContent = { Text(stringResource(R.string.disable_hardware_bitmaps)) },
+				trailingContent = { Checkbox(checked = disableHardwareBitmaps) },
+				captionContent = { Text(stringResource(R.string.disable_hardware_bitmaps_summary)) },
+				onClick = {
+					disableHardwareBitmaps = !disableHardwareBitmaps
+					imageLoader.memoryCache?.clear()
+				},
+				modifier = Modifier.focusKey("disable_hardware_bitmaps")
+			)
+		}
 	}
 }
