@@ -6,13 +6,28 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.leanback.widget.BaseGridView
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import org.jellyfin.androidtv.preference.LibraryPreferences
+import org.jellyfin.androidtv.preference.PreferencesRepository
 import org.jellyfin.androidtv.ui.navigation.ProvideRouter
 import org.jellyfin.androidtv.ui.settings.Routes
 import org.jellyfin.androidtv.ui.settings.composable.SettingsDialog
 import org.jellyfin.androidtv.ui.settings.composable.SettingsRouterContent
 import org.jellyfin.androidtv.ui.settings.routes
 import java.util.UUID
+import java.util.function.Consumer
+
+fun BrowseGridFragment.loadLibraryPreferences(
+	preferencesRepository: PreferencesRepository,
+	preferencesId: String,
+	onLoaded: Consumer<LibraryPreferences>,
+) {
+	viewLifecycleOwner.lifecycleScope.launch {
+		onLoaded.accept(preferencesRepository.loadLibraryPreferences(preferencesId))
+	}
+}
 
 fun BaseGridView.moveGridFocus(event: KeyEvent): Boolean {
 	if (event.action != KeyEvent.ACTION_DOWN) return false

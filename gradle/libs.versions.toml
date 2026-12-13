@@ -2,7 +2,7 @@
 aboutlibraries = "15.3.0"
 accompanist = "0.37.3"
 acra = "5.14.2"
-android-compileSdk = "37"
+android-compileSdk = "37.1"
 android-desugar = "2.1.5"
 android-gradle = "9.5.3"
 android-minSdk = "24"
@@ -10,8 +10,8 @@ android-targetSdk = "36"
 androidx-activity = "1.13.0"
 androidx-appcompat = "1.8.0"
 androidx-cardview = "1.0.0"
-androidx-compose-foundation = "1.12.1"
-androidx-compose-ui = "1.12.1"
+androidx-compose-foundation = "1.13.1"
+androidx-compose-ui = "1.13.1"
 androidx-constraintlayout = "2.2.2"
 androidx-core = "1.19.1"
 androidx-fragment = "1.9.1"
@@ -25,7 +25,7 @@ androidx-startup = "1.2.0"
 androidx-tvprovider = "1.1.0"
 androidx-window = "1.5.1"
 androidx-work = "2.12.0"
-coil = "3.6.3"
+coil = "3.7.0"
 detekt = "1.23.8"
 java-jdk = "21"
 jellyfin-androidx-media = "1.9.0+1"
@@ -62,7 +62,7 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 
 # Android(x)
 accompanist-permissions = { module = "com.google.accompanist:accompanist-permissions", version.ref = "accompanist" }
-android-gradle = { module = "com.android.tools.build:gradle", version.ref = "android-gradle" }
+android-gradle-common-api = { module = "com.android.tools.build:gradle-common-api", version.ref = "android-gradle" }
 androidx-activity = { module = "androidx.activity:activity", version.ref = "androidx-activity" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "androidx-appcompat" }
