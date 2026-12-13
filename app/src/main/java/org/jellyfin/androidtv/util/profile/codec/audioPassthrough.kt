@@ -6,6 +6,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioCapabilities
 
@@ -29,5 +30,20 @@ fun isPassthroughAudioAvailable(context: Context, mimetype: String): Boolean {
 		.setSampleRate(Format.NO_VALUE)
 		.build()
 
-	return capabilities.isPassthroughPlaybackSupported(format, attributes)
+	if (capabilities.isPassthroughPlaybackSupported(format, attributes)) {
+		return true
+	}
+
+	if (mimetype == MimeTypes.AUDIO_DTS) {
+		val dtsHdFormat = Format.Builder()
+			.setSampleMimeType(MimeTypes.AUDIO_DTS_HD)
+			.setChannelCount(Integer.bitCount(AudioFormat.CHANNEL_OUT_STEREO))
+			.setSampleRate(Format.NO_VALUE)
+			.build()
+		if (capabilities.isPassthroughPlaybackSupported(dtsHdFormat, attributes)) {
+			return true
+		}
+	}
+
+	return false
 }
