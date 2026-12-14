@@ -531,9 +531,6 @@ fun createDeviceProfile(
 		}
 	} - forceEnabledHdr + forceDisabledHdr
 
-	// Declare the supported range types (instead of excluding the unsupported ones) so the server always knows them. Besides
-	// the direct play check, the server uses this list when remuxing: Dolby Vision is only kept on a stream copy when the
-	// requested range types contain DOVI. Unknown range types are always accepted by the server, so they're not listed.
 	val supportedRangeTypesAv1 = VideoRangeType.entries - VideoRangeType.UNKNOWN - unsupportedRangeTypesAv1
 	val supportedRangeTypesHevc = VideoRangeType.entries - VideoRangeType.UNKNOWN - unsupportedRangeTypesHevc
 
@@ -558,10 +555,7 @@ fun createDeviceProfile(
 		}
 	}
 
-	// The player can't detect Dolby Vision in MPEG-TS, so it is played back as the base layer only. Declaring this makes the
-	// server prefer the fMP4 transcoding profile when it can stream copy a Dolby Vision video (e.g. when only the audio needs to
-	// be transcoded), so the Dolby Vision metadata is kept. Devices without Dolby Vision support only play the fallback layer,
-	// which works the same in MPEG-TS.
+	// The player can't detect Dolby Vision in MPEG-TS, exclude it so the server prefers fMP4
 	if (VideoRangeType.DOVI in supportedRangeTypesHevc) codecProfile {
 		type = CodecType.VIDEO
 		codec = Codec.Video.HEVC
