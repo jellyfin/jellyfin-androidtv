@@ -2,8 +2,9 @@ package org.jellyfin.androidtv.ui.livetv;
 
 import static org.koin.java.KoinJavaComponent.inject;
 
-import androidx.annotation.NonNull;
+import android.content.Context;
 
+import org.jellyfin.androidtv.R;
 import org.jellyfin.androidtv.preference.SystemPreferences;
 import org.jellyfin.androidtv.util.Utils;
 import org.jellyfin.sdk.model.api.BaseItemDto;
@@ -58,20 +59,18 @@ public class GuideFilters {
         setPremiere(false);
     }
 
-    @NonNull
-    @Override
-    public String toString() {
-        return any() ? "Content filtered. Showing channels with " + getFilterString() : "Showing all programs ";
+    public String getDescription(Context context) {
+        return any() ? context.getString(R.string.msg_guide_filtered, getFilterString(context)) : context.getString(R.string.msg_guide_unfiltered);
     }
 
-    private String getFilterString() {
+    private String getFilterString(Context context) {
         String filterString = "";
-        if (movies) filterString += "movies";
-        if (news) filterString += getSeparator(filterString) + "news";
-        if (sports) filterString += getSeparator(filterString) + "sports";
-        if (series) filterString += getSeparator(filterString) + "series";
-        if (kids) filterString += getSeparator(filterString) + "kids";
-        if (premiere) filterString += getSeparator(filterString) + "ONLY new";
+        if (movies) filterString += context.getString(R.string.lbl_movies);
+        if (news) filterString += getSeparator(filterString) + context.getString(R.string.lbl_news);
+        if (sports) filterString += getSeparator(filterString) + context.getString(R.string.lbl_sports);
+        if (series) filterString += getSeparator(filterString) + context.getString(R.string.lbl_series);
+        if (kids) filterString += getSeparator(filterString) + context.getString(R.string.lbl_kids);
+        if (premiere) filterString += getSeparator(filterString) + context.getString(R.string.lbl_new_only);
 
         return filterString;
     }
