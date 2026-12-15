@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.preference.LiveTvPreferences
+import org.jellyfin.androidtv.preference.constant.LiveTvChannelOrder
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.liveTvApi
 import org.jellyfin.sdk.model.api.BaseItemDto
@@ -35,7 +36,7 @@ fun loadLiveTvChannels(fragment: Fragment, callback: (channels: Collection<BaseI
 
 	fragment.viewLifecycleOwner.lifecycleScope.launch {
 		val sortDatePlayed =
-			liveTvPreferences[LiveTvPreferences.channelOrder] == ItemSortBy.DATE_PLAYED.serialName
+			LiveTvChannelOrder.fromString(liveTvPreferences[LiveTvPreferences.channelOrder]) == LiveTvChannelOrder.LAST_PLAYED
 
 		runCatching {
 			withContext(Dispatchers.IO) {
