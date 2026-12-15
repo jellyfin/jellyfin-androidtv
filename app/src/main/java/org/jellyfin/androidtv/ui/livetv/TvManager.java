@@ -138,6 +138,8 @@ public class TvManager {
 
                 outerResponse.onResponse();
             } else {
+                Timber.w("Unable to load programs, clearing cached guide data");
+                mProgramsDict = new HashMap<>();
                 outerResponse.onResponse();
             }
 
