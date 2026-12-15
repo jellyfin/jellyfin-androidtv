@@ -1,16 +1,19 @@
 package org.jellyfin.androidtv.ui.base.form
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColor
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import org.jellyfin.androidtv.R
@@ -22,28 +25,37 @@ fun Checkbox(
 	checked: Boolean,
 	modifier: Modifier = Modifier,
 	shape: Shape = JellyfinTheme.shapes.extraSmall,
-	containerColor: Color = JellyfinTheme.colorScheme.button,
-	contentColor: Color = JellyfinTheme.colorScheme.onButton
+	containerColor: Color = JellyfinTheme.colorScheme.selectionControl,
+	activeContainerColor: Color = JellyfinTheme.colorScheme.selectionControlActive,
+	contentColor: Color = JellyfinTheme.colorScheme.onSelectionControl,
 ) {
+	val transition = updateTransition(checked, label = "Checkbox")
+	val backgroundColor by transition.animateColor(label = "Background color") { checked ->
+		if (checked) activeContainerColor else activeContainerColor.copy(alpha = 0f)
+	}
+	val borderColor by transition.animateColor(label = "Border color") { checked ->
+		if (checked) containerColor.copy(alpha = 0f) else containerColor
+	}
+	val checkmarkAlpha by transition.animateFloat(label = "Checkmark alpha") { checked ->
+		if (checked) 1f else 0f
+	}
+
 	Box(
 		modifier = modifier
 			.defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
-			.background(if (checked) containerColor else Color.Unspecified, shape)
-			.border(if (checked) 0.dp else 2.dp, containerColor, shape),
-		contentAlignment = Alignment.Center,
+			.background(backgroundColor, shape)
+			.border(2.dp, borderColor, shape),
 	) {
-		AnimatedVisibility(
-			visible = checked,
+		Icon(
+			painter = painterResource(R.drawable.ic_check),
+			tint = contentColor,
+			contentDescription = null,
 			modifier = Modifier
 				.matchParentSize()
-		) {
-			Icon(
-				painterResource(R.drawable.ic_check),
-				tint = contentColor,
-				contentDescription = null,
-				modifier = Modifier
-					.padding(3.dp)
-			)
-		}
+				.graphicsLayer {
+					alpha = checkmarkAlpha
+				}
+				.padding(3.dp),
+		)
 	}
 }

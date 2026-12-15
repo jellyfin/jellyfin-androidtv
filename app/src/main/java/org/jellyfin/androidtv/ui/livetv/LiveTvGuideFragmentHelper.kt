@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -70,17 +71,18 @@ fun LiveTvGuideFragment.toggleFavorite() {
 fun LiveTvGuideFragment.refreshSelectedProgram() {
 	val api by inject<ApiClient>()
 
-	lifecycleScope.launch {
+	viewLifecycleOwnerLiveData.value?.lifecycleScope?.launch {
 		runCatching {
 			val item = withContext(Dispatchers.IO) {
 				api.userLibraryApi.getItem(mSelectedProgram.id).content
 			}
 			mSelectedProgram = item
 		}.onFailure { error ->
+			if (error is CancellationException) throw error
 			Timber.e(error, "Unable to get program details")
 		}
 
-		detailUpdateInternal();
+		detailUpdateInternal()
 	}
 }
 

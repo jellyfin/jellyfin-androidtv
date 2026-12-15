@@ -4,7 +4,10 @@ plugins {
 
 android {
 	namespace = "org.jellyfin.playback.core"
-	compileSdk = libs.versions.android.compileSdk.get().toInt()
+
+	compileSdk {
+		fromVersionCatalog(libs.versions.android.compileSdk)
+	}
 
 	defaultConfig {
 		minSdk = libs.versions.android.minSdk.get().toInt()

@@ -452,7 +452,7 @@
 \nMerci de participer au programme bêta de Jellyfin.</string>
     <string name="item_delete_confirm_title">Supprimer l\'élément</string>
     <string name="item_deleted">%1$s supprimé</string>
-    <string name="item_deletion_failed">Impossible à supprimer %1$s</string>
+    <string name="item_deletion_failed">Impossible de supprimer %1$s</string>
     <string name="pref_enable_media_management">Activer la gestion des médias</string>
     <string name="pref_enable_media_management_description">Afficher l\'option pour gérer les médias pendant la navigation</string>
     <string name="item_delete_confirm_message">Êtes-vous sûr de bien vouloir supprimer cet élément du serveur \? Cette action ne peut pas être annulée.</string>

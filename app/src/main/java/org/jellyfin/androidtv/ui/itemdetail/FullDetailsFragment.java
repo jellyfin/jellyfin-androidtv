@@ -13,7 +13,6 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.PopupMenu;
@@ -138,7 +137,6 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
     BaseItemDto mBaseItem;
 
-    private ArrayList<MediaSourceInfo> versions;
     private final Lazy<org.jellyfin.sdk.api.client.ApiClient> api = inject(org.jellyfin.sdk.api.client.ApiClient.class);
     private final Lazy<UserPreferences> userPreferences = inject(UserPreferences.class);
     private final Lazy<DataRefreshService> dataRefreshService = inject(DataRefreshService.class);
@@ -844,18 +842,9 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             }
         }
         //Video versions button
-        if (mBaseItem.getMediaSources() != null && mBaseItem.getMediaSources().size() > 1) {
-            mVersionsButton = TextUnderButton.create(requireContext(), R.drawable.ic_guide, buttonSize, 0, getString(R.string.select_version), new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (versions != null) {
-                        addVersionsMenu(v);
-                    } else {
-                        versions = new ArrayList<>(mBaseItem.getMediaSources());
-                        addVersionsMenu(v);
-                    }
-                }
-            });
+        List<MediaSourceInfo> mediaSources = mDetailsOverviewRow.getItem().getMediaSources();
+        if (mediaSources != null && mediaSources.size() > 1) {
+            mVersionsButton = TextUnderButton.create(requireContext(), R.drawable.ic_guide, buttonSize, 0, getString(R.string.select_version), this::addVersionsMenu);
             mDetailsOverviewRow.addAction(mVersionsButton);
         }
 
@@ -1095,28 +1084,28 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
     }
 
     private void addVersionsMenu(View v) {
+        List<MediaSourceInfo> mediaSources = mDetailsOverviewRow.getItem().getMediaSources();
+        if (mediaSources == null || mediaSources.size() <= 1) return;
+
         PopupMenu menu = new PopupMenu(requireContext(), v, Gravity.END);
 
-        for (int i = 0; i < versions.size(); i++) {
-            menu.getMenu().add(Menu.NONE, i, Menu.NONE, versions.get(i).getName());
+        for (int i = 0; i < mediaSources.size(); i++) {
+            menu.getMenu().add(Menu.NONE, i, Menu.NONE, mediaSources.get(i).getName());
         }
 
         menu.getMenu().setGroupCheckable(0, true, true);
         menu.getMenu().getItem(mDetailsOverviewRow.getSelectedMediaSourceIndex()).setChecked(true);
-        menu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
-            @Override
-            public boolean onMenuItemClick(MenuItem menuItem) {
-                mDetailsOverviewRow.setSelectedMediaSourceIndex(menuItem.getItemId());
-                FullDetailsFragmentHelperKt.getItem(FullDetailsFragment.this, UUIDSerializerKt.toUUID(versions.get(mDetailsOverviewRow.getSelectedMediaSourceIndex()).getId()), item -> {
-                    if (item == null) return null;
+        menu.setOnMenuItemClickListener(menuItem -> {
+            FullDetailsFragmentHelperKt.getItem(this, UUIDSerializerKt.toUUID(mediaSources.get(menuItem.getItemId()).getId()), item -> {
+                if (item == null) return null;
 
-                    mBaseItem = item;
-                    mDorPresenter.getViewHolder().setItem(mDetailsOverviewRow);
-                    if (mVersionsButton != null) mVersionsButton.requestFocus();
-                    return null;
-                });
-                return true;
-            }
+                mBaseItem = item;
+                mDetailsOverviewRow.setSelectedMediaSourceIndex(menuItem.getItemId());
+                mDorPresenter.getViewHolder().setItem(mDetailsOverviewRow);
+                if (mVersionsButton != null) mVersionsButton.requestFocus();
+                return null;
+            });
+            return true;
         });
 
         menu.show();

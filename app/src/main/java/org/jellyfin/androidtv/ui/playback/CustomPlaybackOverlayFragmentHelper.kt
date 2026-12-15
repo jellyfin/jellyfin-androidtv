@@ -4,6 +4,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,13 +48,14 @@ fun CustomPlaybackOverlayFragment.toggleFavorite() {
 fun CustomPlaybackOverlayFragment.refreshSelectedProgram() {
 	val api by inject<ApiClient>()
 
-	lifecycleScope.launch {
+	viewLifecycleOwnerLiveData.value?.lifecycleScope?.launch {
 		runCatching {
 			val item = withContext(Dispatchers.IO) {
 				api.userLibraryApi.getItem(mSelectedProgram.id).content
 			}
 			mSelectedProgram = item
 		}.onFailure { error ->
+			if (error is CancellationException) throw error
 			Timber.e(error, "Unable to get program details")
 		}
 
@@ -65,7 +67,7 @@ fun CustomPlaybackOverlayFragment.playChannel(id: UUID) {
 	val api by inject<ApiClient>()
 	val playbackControllerContainer by inject<PlaybackControllerContainer>()
 
-	lifecycleScope.launch {
+	viewLifecycleOwnerLiveData.value?.lifecycleScope?.launch {
 		runCatching {
 			withContext(Dispatchers.IO) {
 				api.userLibraryApi.getItem(id).content
@@ -75,7 +77,8 @@ fun CustomPlaybackOverlayFragment.playChannel(id: UUID) {
 				playbackControllerContainer.playbackController?.setItems(listOf(channel))
 				playbackControllerContainer.playbackController?.play(0)
 			},
-			onFailure = {
+			onFailure = { error ->
+				if (error is CancellationException) throw error
 				Toast.makeText(
 					requireContext(),
 					getString(R.string.msg_video_playback_error),
@@ -92,7 +95,7 @@ fun CustomPlaybackOverlayFragment.cancelTimer(id: String) {
 	val api by inject<ApiClient>()
 	val playbackControllerContainer by inject<PlaybackControllerContainer>()
 
-	lifecycleScope.launch {
+	viewLifecycleOwnerLiveData.value?.lifecycleScope?.launch {
 		runCatching {
 			withContext(Dispatchers.IO) {
 				api.liveTvApi.cancelTimer(id)
@@ -107,7 +110,8 @@ fun CustomPlaybackOverlayFragment.cancelTimer(id: String) {
 				playbackControllerContainer.playbackController?.updateTvProgramInfo()
 				TvManager.forceReload()
 			},
-			onFailure = {
+			onFailure = { error ->
+				if (error is CancellationException) throw error
 				Toast.makeText(
 					requireContext(),
 					getString(R.string.msg_unable_to_cancel),
@@ -124,7 +128,7 @@ fun CustomPlaybackOverlayFragment.cancelSeriesTimer(id: String) {
 	val api by inject<ApiClient>()
 	val playbackControllerContainer by inject<PlaybackControllerContainer>()
 
-	lifecycleScope.launch {
+	viewLifecycleOwnerLiveData.value?.lifecycleScope?.launch {
 		runCatching {
 			withContext(Dispatchers.IO) {
 				api.liveTvApi.cancelSeriesTimer(id)
@@ -139,7 +143,8 @@ fun CustomPlaybackOverlayFragment.cancelSeriesTimer(id: String) {
 				playbackControllerContainer.playbackController?.updateTvProgramInfo()
 				TvManager.forceReload()
 			},
-			onFailure = {
+			onFailure = { error ->
+				if (error is CancellationException) throw error
 				Toast.makeText(
 					requireContext(),
 					getString(R.string.msg_unable_to_cancel),
@@ -156,7 +161,7 @@ fun CustomPlaybackOverlayFragment.recordProgram(program: BaseItemDto, isSeries: 
 	val api by inject<ApiClient>()
 	val playbackControllerContainer by inject<PlaybackControllerContainer>()
 
-	lifecycleScope.launch {
+	viewLifecycleOwnerLiveData.value?.lifecycleScope?.launch {
 		runCatching {
 			withContext(Dispatchers.IO) {
 				val defaultTimer by api.liveTvApi.getDefaultTimer(program.id.toString())
@@ -177,7 +182,8 @@ fun CustomPlaybackOverlayFragment.recordProgram(program: BaseItemDto, isSeries: 
 				playbackControllerContainer.playbackController?.updateTvProgramInfo()
 				TvManager.forceReload()
 			},
-			onFailure = {
+			onFailure = { error ->
+				if (error is CancellationException) throw error
 				Toast.makeText(
 					requireContext(),
 					getString(R.string.msg_unable_to_create_recording),
