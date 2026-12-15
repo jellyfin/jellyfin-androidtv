@@ -14,6 +14,7 @@ import org.jellyfin.androidtv.ui.base.form.RadioButton
 import org.jellyfin.androidtv.ui.base.list.ListButton
 import org.jellyfin.androidtv.ui.base.list.ListSection
 import org.jellyfin.androidtv.ui.navigation.LocalRouter
+import org.jellyfin.androidtv.ui.livetv.TvManager
 import org.jellyfin.androidtv.ui.navigation.focus.focusKey
 import org.jellyfin.androidtv.ui.settings.compat.rememberPreference
 import org.jellyfin.androidtv.ui.settings.composable.SettingsColumn
@@ -39,7 +40,11 @@ fun SettingsLiveTvGuideChannelOrderScreen() {
 				headingContent = { Text(stringResource(entry.nameRes)) },
 				trailingContent = { RadioButton(checked = channelOrderEnum == entry) },
 				onClick = {
-					channelOrder = entry.stringValue
+					if (channelOrder != entry.stringValue) {
+						channelOrder = entry.stringValue
+						// Cached channel list uses the previous order
+						TvManager.forceReload()
+					}
 					router.back()
 				},
 				modifier = Modifier
