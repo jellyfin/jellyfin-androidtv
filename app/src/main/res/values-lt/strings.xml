@@ -116,7 +116,7 @@
     <string name="lbl_add_favorite">Pridėti prie mėgstamų</string>
     <string name="msg_will_record">Įrašys</string>
     <string name="msg_no_playable_items">Nėra elementų, kuriuos būtų galima paleisti</string>
-    <string name="lbl_cast_crew">Aktoriai ir komanda</string>
+    <string name="lbl_cast_crew">Aktoriai ir kūrėjai</string>
     <string name="lbl_goto_now_playing">Eiti į dabar atkuriamą</string>
     <string name="lbl_load_channels">"Įkelti kanalus "</string>
     <string name="lbl_on">Įjungta</string>
