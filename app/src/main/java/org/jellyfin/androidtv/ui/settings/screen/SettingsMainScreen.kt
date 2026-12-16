@@ -38,6 +38,15 @@ fun SettingsMainScreen() {
 
 		item {
 			ListButton(
+				leadingContent = { Icon(painterResource(R.drawable.ic_lock), contentDescription = null) },
+				headingContent = { Text(stringResource(R.string.profile_lock)) },
+				onClick = { router.push(Routes.PROFILE_LOCK) },
+				modifier = Modifier.focusKey(Routes.PROFILE_LOCK),
+			)
+		}
+
+		item {
+			ListButton(
 				leadingContent = { Icon(painterResource(R.drawable.ic_adjust), contentDescription = null) },
 				headingContent = { Text(stringResource(R.string.pref_customization)) },
 				onClick = { router.push(Routes.CUSTOMIZATION) },

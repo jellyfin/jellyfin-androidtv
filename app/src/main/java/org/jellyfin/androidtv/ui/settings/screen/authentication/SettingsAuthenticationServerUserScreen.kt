@@ -14,8 +14,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.repository.AuthenticationRepository
+import org.jellyfin.androidtv.auth.repository.ProfileLockRepository
 import org.jellyfin.androidtv.auth.repository.ServerRepository
 import org.jellyfin.androidtv.auth.repository.ServerUserRepository
+import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.androidtv.ui.base.Icon
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.list.ListButton
@@ -33,6 +35,11 @@ fun SettingsAuthenticationServerUserScreen(serverId: UUID, userId: UUID) {
 	val serverRepository = koinInject<ServerRepository>()
 	val serverUserRepository = koinInject<ServerUserRepository>()
 	val authenticationRepository = koinInject<AuthenticationRepository>()
+	val sessionRepository = koinInject<SessionRepository>()
+	val profileLockRepository = koinInject<ProfileLockRepository>()
+	val manageable = remember {
+		profileLockRepository.getLock(serverId, userId) == null || sessionRepository.currentSession.value?.userId == userId
+	}
 
 	LaunchedEffect(serverRepository) { serverRepository.loadStoredServers() }
 
@@ -47,10 +54,13 @@ fun SettingsAuthenticationServerUserScreen(serverId: UUID, userId: UUID) {
 			ListSection(
 				overlineContent = { Text(server?.name?.uppercase().orEmpty()) },
 				headingContent = { Text(user?.name.orEmpty()) },
+				captionContent = if (manageable) null else {
+					{ Text(stringResource(R.string.profile_lock_manage)) }
+				},
 			)
 		}
 
-		item {
+		if (manageable) item {
 			ListButton(
 				leadingContent = { Icon(painterResource(R.drawable.ic_logout), contentDescription = null) },
 				headingContent = { Text(stringResource(R.string.lbl_sign_out)) },
@@ -65,7 +75,7 @@ fun SettingsAuthenticationServerUserScreen(serverId: UUID, userId: UUID) {
 			)
 		}
 
-		item {
+		if (manageable) item {
 			ListButton(
 				leadingContent = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
 				headingContent = { Text(stringResource(R.string.lbl_remove)) },

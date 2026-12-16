@@ -56,6 +56,9 @@ import org.jellyfin.androidtv.ui.settings.screen.playback.mediasegment.SettingsP
 import org.jellyfin.androidtv.ui.settings.screen.playback.mediasegment.SettingsPlaybackMediaSegmentsScreen
 import org.jellyfin.androidtv.ui.settings.screen.playback.nextup.SettingsPlaybackNextUpBehaviorScreen
 import org.jellyfin.androidtv.ui.settings.screen.playback.nextup.SettingsPlaybackNextUpScreen
+import org.jellyfin.androidtv.ui.settings.screen.profilelock.SettingsProfileLockPinScreen
+import org.jellyfin.androidtv.ui.settings.screen.profilelock.SettingsProfileLockScreen
+import org.jellyfin.androidtv.ui.settings.screen.profilelock.SettingsProfileLockTimeoutScreen
 import org.jellyfin.androidtv.ui.settings.screen.screensaver.SettingsScreensaverAgeRatingScreen
 import org.jellyfin.androidtv.ui.settings.screen.screensaver.SettingsScreensaverScreen
 import org.jellyfin.androidtv.ui.settings.screen.screensaver.SettingsScreensaverTimeoutScreen
@@ -70,6 +73,9 @@ object Routes {
 	const val AUTHENTICATION_SERVER_USER = "/authentication/server/{serverId}/user/{userId}"
 	const val AUTHENTICATION_SORT_BY = "/authentication/sort-by"
 	const val AUTHENTICATION_AUTO_SIGN_IN = "/authentication/auto-sign-in"
+	const val PROFILE_LOCK = "/profile-lock"
+	const val PROFILE_LOCK_PIN = "/profile-lock/pin"
+	const val PROFILE_LOCK_TIMEOUT = "/profile-lock/timeout"
 	const val CUSTOMIZATION = "/customization"
 	const val CUSTOMIZATION_THEME = "/customization/theme"
 	const val CUSTOMIZATION_CLOCK = "/customization/clock"
@@ -148,6 +154,15 @@ val routes = mapOf<String, RouteComposable>(
 	},
 	Routes.AUTHENTICATION_AUTO_SIGN_IN to {
 		SettingsAuthenticationAutoSignInScreen()
+	},
+	Routes.PROFILE_LOCK to {
+		SettingsProfileLockScreen()
+	},
+	Routes.PROFILE_LOCK_PIN to {
+		SettingsProfileLockPinScreen()
+	},
+	Routes.PROFILE_LOCK_TIMEOUT to {
+		SettingsProfileLockTimeoutScreen()
 	},
 	Routes.CUSTOMIZATION to {
 		SettingsCustomizationScreen()

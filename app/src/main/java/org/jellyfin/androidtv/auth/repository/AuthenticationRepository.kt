@@ -13,9 +13,13 @@ import org.jellyfin.androidtv.auth.model.AuthenticatingState
 import org.jellyfin.androidtv.auth.model.AuthenticationStoreUser
 import org.jellyfin.androidtv.auth.model.AutomaticAuthenticateMethod
 import org.jellyfin.androidtv.auth.model.CredentialAuthenticateMethod
+import org.jellyfin.androidtv.auth.model.IncorrectPinState
 import org.jellyfin.androidtv.auth.model.LoginState
+import org.jellyfin.androidtv.auth.model.PinAuthenticateMethod
+import org.jellyfin.androidtv.auth.model.PinBlockedState
 import org.jellyfin.androidtv.auth.model.PrivateUser
 import org.jellyfin.androidtv.auth.model.QuickConnectAuthenticateMethod
+import org.jellyfin.androidtv.auth.model.RequirePinState
 import org.jellyfin.androidtv.auth.model.RequireSignInState
 import org.jellyfin.androidtv.auth.model.Server
 import org.jellyfin.androidtv.auth.model.ServerUnavailableState
@@ -58,10 +62,12 @@ class AuthenticationRepositoryImpl(
 	private val userApiClient: ApiClient,
 	private val authenticationPreferences: AuthenticationPreferences,
 	private val defaultDeviceInfo: DeviceInfo,
+	private val profileLockRepository: ProfileLockRepository,
 ) : AuthenticationRepository {
 	override fun authenticate(server: Server, method: AuthenticateMethod): Flow<LoginState> {
 		return when (method) {
 			is AutomaticAuthenticateMethod -> authenticateAutomatic(server, method.user)
+			is PinAuthenticateMethod -> authenticatePin(server, method.user, method.pin)
 			is CredentialAuthenticateMethod -> authenticateCredential(server, method.username, method.password)
 			is QuickConnectAuthenticateMethod -> authenticateQuickConnect(server, method.secret)
 		}
@@ -74,10 +80,26 @@ class AuthenticationRepositoryImpl(
 		if (authenticationPreferences[AuthenticationPreferences.alwaysAuthenticate]) return flowOf(RequireSignInState)
 
 		val authStoreUser = authenticationStore.getUser(server.id, user.id)
-		// Try login with access token
-		return if (authStoreUser?.accessToken != null) authenticateToken(server, user.withToken(authStoreUser.accessToken))
-		// Require login
-		else flowOf(RequireSignInState)
+		return when {
+			// Require login
+			authStoreUser?.accessToken == null -> flowOf(RequireSignInState)
+			authStoreUser.lock != null -> flowOf(RequirePinState)
+			// Try login with access token
+			else -> authenticateToken(server, user.withToken(authStoreUser.accessToken))
+		}
+	}
+
+	private fun authenticatePin(server: Server, user: User, pin: String): Flow<LoginState> = flow {
+		when (val result = profileLockRepository.verifyPin(server.id, user.id, pin)) {
+			PinResult.Incorrect -> emit(IncorrectPinState)
+			is PinResult.Blocked -> emit(PinBlockedState(result.until))
+			PinResult.PasswordRequired -> emit(RequireSignInState)
+			PinResult.Correct -> {
+				val accessToken = authenticationStore.getUser(server.id, user.id)?.accessToken
+				if (accessToken == null) emit(RequireSignInState)
+				else emitAll(authenticateToken(server, user.withToken(accessToken)))
+			}
+		}
 	}
 
 	private fun authenticateCredential(server: Server, username: String, password: String) = flow {
@@ -129,6 +151,7 @@ class AuthenticationRepositoryImpl(
 		)
 
 		authenticateFinish(server, userInfo, accessToken)
+		profileLockRepository.clearFailedAttempts(server.id, user.id)
 		val success = setActiveSession(user, server)
 		if (success) {
 			emit(AuthenticatedState)

@@ -24,13 +24,17 @@ import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.model.ApiClientErrorLoginState
 import org.jellyfin.androidtv.auth.model.AuthenticatedState
 import org.jellyfin.androidtv.auth.model.AuthenticatingState
+import org.jellyfin.androidtv.auth.model.IncorrectPinState
+import org.jellyfin.androidtv.auth.model.PinBlockedState
 import org.jellyfin.androidtv.auth.model.PrivateUser
+import org.jellyfin.androidtv.auth.model.RequirePinState
 import org.jellyfin.androidtv.auth.model.RequireSignInState
 import org.jellyfin.androidtv.auth.model.Server
 import org.jellyfin.androidtv.auth.model.ServerUnavailableState
 import org.jellyfin.androidtv.auth.model.ServerVersionNotSupported
 import org.jellyfin.androidtv.auth.model.User
 import org.jellyfin.androidtv.auth.repository.AuthenticationRepository
+import org.jellyfin.androidtv.auth.repository.ProfileLockRepository
 import org.jellyfin.androidtv.auth.repository.ServerRepository
 import org.jellyfin.androidtv.auth.repository.ServerUserRepository
 import org.jellyfin.androidtv.data.service.BackgroundService
@@ -54,6 +58,7 @@ class ServerFragment : Fragment() {
 	private val markdownRenderer: MarkdownRenderer by inject()
 	private val authenticationRepository: AuthenticationRepository by inject()
 	private val serverUserRepository: ServerUserRepository by inject()
+	private val profileLockRepository: ProfileLockRepository by inject()
 	private val backgroundService: BackgroundService by inject()
 	private var _binding: FragmentServerBinding? = null
 	private val binding get() = _binding!!
@@ -70,17 +75,30 @@ class ServerFragment : Fragment() {
 
 		_binding = FragmentServerBinding.inflate(inflater, container, false)
 
-		val userAdapter = UserAdapter(requireContext(), server, startupViewModel, authenticationRepository, serverUserRepository)
+		val userAdapter = UserAdapter(
+			context = requireContext(),
+			server = server,
+			startupViewModel = startupViewModel,
+			authenticationRepository = authenticationRepository,
+			serverUserRepository = serverUserRepository,
+			profileLockRepository = profileLockRepository,
+		)
 		userAdapter.onItemPressed = { user ->
 			startupViewModel.authenticate(server, user).onEach { state ->
 				when (state) {
 					// Ignored states
 					AuthenticatingState -> Unit
-					AuthenticatedState -> Unit
+					AuthenticatedState,
+					IncorrectPinState,
+					is PinBlockedState -> Unit
 					// Actions
 					RequireSignInState -> navigateFragment<UserLoginFragment>(createBundle {
 						putString(UserLoginFragment.ARG_SERVER_ID, server.id.toString())
 						putString(UserLoginFragment.ARG_USERNAME, user.name)
+					})
+					RequirePinState -> navigateFragment<UserPinFragment>(createBundle {
+						putString(UserPinFragment.ARG_SERVER_ID, server.id.toString())
+						putString(UserPinFragment.ARG_USER_ID, user.id.toString())
 					})
 					// Errors
 					ServerUnavailableState,
@@ -204,6 +222,7 @@ class ServerFragment : Fragment() {
 		private val startupViewModel: StartupViewModel,
 		private val authenticationRepository: AuthenticationRepository,
 		private val serverUserRepository: ServerUserRepository,
+		private val profileLockRepository: ProfileLockRepository,
 	) : ListAdapter<User, UserAdapter.ViewHolder>() {
 		var onItemPressed: (User) -> Unit = {}
 
@@ -220,6 +239,8 @@ class ServerFragment : Fragment() {
 			holder.cardView.image = startupViewModel.getUserImage(server, user)
 
 			holder.cardView.setPopupMenu {
+				if (profileLockRepository.getLock(server.id, user.id) != null) return@setPopupMenu
+
 				// Logout button
 				if (user is PrivateUser && user.accessToken != null) {
 					item(context.getString(R.string.lbl_sign_out)) {

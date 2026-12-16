@@ -36,6 +36,7 @@ import org.jellyfin.androidtv.auth.model.ConnectingState
 import org.jellyfin.androidtv.auth.model.Server
 import org.jellyfin.androidtv.auth.model.ServerAdditionState
 import org.jellyfin.androidtv.auth.model.UnableToConnectState
+import org.jellyfin.androidtv.auth.repository.ProfileLockRepository
 import org.jellyfin.androidtv.data.repository.NotificationsRepository
 import org.jellyfin.androidtv.databinding.FragmentSelectServerBinding
 import org.jellyfin.androidtv.ui.ServerButtonView
@@ -47,6 +48,7 @@ import org.jellyfin.androidtv.util.ListAdapter
 import org.jellyfin.androidtv.util.MenuBuilder
 import org.jellyfin.androidtv.util.createBundle
 import org.jellyfin.androidtv.util.getSummary
+import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import org.koin.compose.koinInject
 
@@ -54,6 +56,7 @@ class SelectServerFragment : Fragment() {
 	private var _binding: FragmentSelectServerBinding? = null
 	private val binding get() = _binding!!
 	private val startupViewModel: StartupViewModel by activityViewModel()
+	private val profileLockRepository: ProfileLockRepository by inject()
 
 	@Suppress("LongMethod")
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
@@ -81,7 +84,7 @@ class SelectServerFragment : Fragment() {
 					}
 			},
 			serverPopupBuilder = { server ->
-				item(getString(R.string.lbl_remove)) {
+				if (!profileLockRepository.isServerLocked(server.id)) item(getString(R.string.lbl_remove)) {
 					startupViewModel.deleteServer(server.id)
 				}
 			}

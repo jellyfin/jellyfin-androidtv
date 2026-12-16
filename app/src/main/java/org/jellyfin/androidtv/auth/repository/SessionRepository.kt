@@ -38,6 +38,12 @@ enum class SessionRepositoryState {
 	SWITCHING_SESSION,
 }
 
+enum class SessionVisibility {
+	PUBLIC,
+	LOCKED_USER,
+	SIGNED_OUT,
+}
+
 interface SessionRepository {
 	val currentSession: StateFlow<Session?>
 	val state: StateFlow<SessionRepositoryState>
@@ -45,6 +51,10 @@ interface SessionRepository {
 	suspend fun restoreSession(destroyOnly: Boolean)
 	suspend fun switchCurrentSession(serverId: UUID, userId: UUID): Boolean
 	fun destroyCurrentSession()
+
+	fun lockCurrentSession()
+
+	val visibility: SessionVisibility
 }
 
 class SessionRepositoryImpl(
@@ -56,6 +66,7 @@ class SessionRepositoryImpl(
 	private val userRepository: UserRepository,
 	private val serverRepository: ServerRepository,
 	private val telemetryPreferences: TelemetryPreferences,
+	private val profileLockRepository: ProfileLockRepository,
 ) : SessionRepository {
 	private val currentSessionMutex = Mutex()
 	private val _currentSession = MutableStateFlow<Session?>(null)
@@ -74,6 +85,7 @@ class SessionRepositoryImpl(
 
 			when {
 				alwaysAuthenticate -> destroyCurrentSession()
+				profileLockRepository.hasLocks -> destroyCurrentSession()
 				autoLoginBehavior == DISABLED -> destroyCurrentSession()
 				autoLoginBehavior == LAST_USER && !destroyOnly -> setCurrentSession(createLastUserSession())
 				autoLoginBehavior == SPECIFIC_USER && !destroyOnly -> {
@@ -116,6 +128,21 @@ class SessionRepositoryImpl(
 		serverRepository.setCurrentServer(null)
 		_currentSession.value = null
 		_state.value = SessionRepositoryState.READY
+	}
+
+	override val visibility: SessionVisibility
+		get() {
+			val session = currentSession.value
+			return when {
+				!profileLockRepository.hasLocks -> SessionVisibility.PUBLIC
+				session == null -> SessionVisibility.SIGNED_OUT
+				profileLockRepository.getLock(session.serverId, session.userId) != null -> SessionVisibility.LOCKED_USER
+				else -> SessionVisibility.PUBLIC
+			}
+		}
+
+	override fun lockCurrentSession() {
+		if (visibility == SessionVisibility.LOCKED_USER) destroyCurrentSession()
 	}
 
 	private suspend fun setCurrentSession(session: Session?): Boolean {

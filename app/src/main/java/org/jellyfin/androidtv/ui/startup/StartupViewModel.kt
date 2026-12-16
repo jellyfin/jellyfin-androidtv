@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.withLock
 import org.jellyfin.androidtv.auth.model.AuthenticationSortBy
 import org.jellyfin.androidtv.auth.model.AutomaticAuthenticateMethod
 import org.jellyfin.androidtv.auth.model.LoginState
+import org.jellyfin.androidtv.auth.model.PinAuthenticateMethod
 import org.jellyfin.androidtv.auth.model.PrivateUser
 import org.jellyfin.androidtv.auth.model.Server
 import org.jellyfin.androidtv.auth.model.User
@@ -66,6 +67,9 @@ class StartupViewModel(
 
 	fun authenticate(server: Server, user: User): Flow<LoginState> =
 		authenticationRepository.authenticate(server, AutomaticAuthenticateMethod(user))
+
+	fun authenticatePin(server: Server, user: User, pin: String): Flow<LoginState> =
+		authenticationRepository.authenticate(server, PinAuthenticateMethod(user, pin))
 
 	fun getUserImage(server: Server, user: User): String? =
 		authenticationRepository.getUserImageUrl(server, user)

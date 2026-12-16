@@ -699,4 +699,23 @@
     <string name="truehd">TrueHD</string>
     <string name="eac3_atmos">DD+ Atmos</string>
     <string name="truehd_atmos">TrueHD Atmos</string>
+    <string name="profile_lock">Profile lock</string>
+    <string name="profile_lock_description">Ask for a PIN before this profile opens on this TV</string>
+    <string name="profile_lock_timeout">Lock when idle for</string>
+    <string name="profile_lock_timeout_description">Returns to the profile picker when no button is pressed. Playing media never counts as idle.</string>
+    <string name="profile_lock_manage">This profile is locked. Open it to change its settings.</string>
+    <string name="pin_set">Set PIN</string>
+    <string name="pin_change">Change PIN</string>
+    <string name="pin_remove">Remove PIN</string>
+    <string name="pin_choose">Choose a PIN</string>
+    <string name="pin_choose_description">4 to 6 digits</string>
+    <string name="pin_repeat">Repeat the PIN</string>
+    <string name="pin_mismatch">The PINs were different, try again</string>
+    <string name="pin_enter">Enter PIN</string>
+    <string name="pin_correct">Correct, opening…</string>
+    <string name="pin_incorrect">Wrong PIN</string>
+    <string name="pin_hint">Up and down to change row, then left, OK or right</string>
+    <string name="pin_blocked">Too many wrong PINs, try again in %1$s</string>
+    <string name="pin_use_password">Use password</string>
+    <string name="pin_delete_digit">Delete digit</string>
 </resources>
