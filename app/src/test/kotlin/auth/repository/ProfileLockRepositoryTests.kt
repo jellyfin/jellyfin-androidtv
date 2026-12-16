@@ -7,28 +7,17 @@ import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.auth.model.AuthenticationStoreUser
 import org.jellyfin.androidtv.auth.store.AuthenticationStore
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
 import java.util.UUID
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.toJavaDuration
-
-private class FakeClock : Clock() {
-	private var now = Instant.parse("2026-01-01T00:00:00Z")
-
-	fun advance(duration: Duration) {
-		now += duration.toJavaDuration()
-	}
-
-	override fun instant() = now
-	override fun getZone() = ZoneOffset.UTC
-	override fun withZone(zone: java.time.ZoneId) = this
-}
+import kotlin.time.TestTimeSource
 
 class ProfileLockRepositoryTests : FunSpec({
 	val server = UUID.randomUUID()
@@ -37,7 +26,7 @@ class ProfileLockRepositoryTests : FunSpec({
 
 	lateinit var users: MutableMap<UUID, AuthenticationStoreUser>
 	lateinit var store: AuthenticationStore
-	lateinit var clock: FakeClock
+	lateinit var timeSource: TestTimeSource
 	lateinit var repository: ProfileLockRepository
 
 	beforeTest {
@@ -54,13 +43,13 @@ class ProfileLockRepositoryTests : FunSpec({
 				true
 			}
 		}
-		clock = FakeClock()
-		repository = ProfileLockRepositoryImpl(store, clock)
+		timeSource = TestTimeSource()
+		repository = ProfileLockRepositoryImpl(store, timeSource)
 	}
 
 	suspend fun failTimes(count: Int) = repeat(count) {
 		repository.verifyPin(server, adult, "0000")
-		clock.advance(10.minutes)
+		timeSource += 10.minutes
 	}
 
 	test("A PIN only locks the profile it was set on") {
@@ -105,7 +94,7 @@ class ProfileLockRepositoryTests : FunSpec({
 		repository.verifyPin(server, adult, "0000").shouldBeInstanceOf<PinResult.Blocked>()
 		repository.verifyPin(server, adult, "1234").shouldBeInstanceOf<PinResult.Blocked>()
 
-		clock.advance(31.seconds)
+		timeSource += 31.seconds
 		repository.verifyPin(server, adult, "1234") shouldBe PinResult.Correct
 	}
 
@@ -114,9 +103,9 @@ class ProfileLockRepositoryTests : FunSpec({
 		failTimes(5)
 		repository.verifyPin(server, adult, "0000").shouldBeInstanceOf<PinResult.Blocked>()
 
-		clock.advance(31.seconds)
+		timeSource += 31.seconds
 		repository.verifyPin(server, adult, "1234").shouldBeInstanceOf<PinResult.Blocked>()
-		clock.advance(30.seconds)
+		timeSource += 30.seconds
 		repository.verifyPin(server, adult, "1234") shouldBe PinResult.Correct
 	}
 
@@ -134,7 +123,10 @@ class ProfileLockRepositoryTests : FunSpec({
 		repository.setPin(server, adult, "1234")
 		failTimes(9)
 
-		ProfileLockRepositoryImpl(store, clock).verifyPin(server, adult, "0000") shouldBe PinResult.PasswordRequired
+		val restarted = ProfileLockRepositoryImpl(store, timeSource)
+		restarted.verifyPin(server, adult, "1234").shouldBeInstanceOf<PinResult.Blocked>()
+		timeSource += 10.minutes
+		restarted.verifyPin(server, adult, "0000") shouldBe PinResult.PasswordRequired
 	}
 
 	test("The correct PIN resets the wrong attempts") {
@@ -145,12 +137,31 @@ class ProfileLockRepositoryTests : FunSpec({
 		repository.verifyPin(server, adult, "0000") shouldBe PinResult.Incorrect
 	}
 
-	test("Correcting the device clock does not extend the delay") {
+	test("The delay starts again after an app restart") {
 		repository.setPin(server, adult, "1234")
 		repeat(5) { repository.verifyPin(server, adult, "0000") }
-		clock.advance(-365.minutes)
+		timeSource += 20.seconds
+		repository.getRemainingDelay(server, adult) shouldBe 10.seconds
 
-		repository.verifyPin(server, adult, "1234") shouldBe PinResult.Correct
+		ProfileLockRepositoryImpl(store, timeSource).getRemainingDelay(server, adult) shouldBe 30.seconds
+	}
+
+	test("Leaving during the check of a correct PIN does not count as a wrong attempt") {
+		repository.setPin(server, adult, "1234")
+		val checking = CompletableDeferred<Unit>()
+		every { store.putUser(server, adult, match { it.lock?.failedAttempts == 1 }) } answers {
+			users[adult] = thirdArg()
+			checking.complete(Unit)
+			true
+		}
+
+		coroutineScope {
+			val check = launch(Dispatchers.Default) { repository.verifyPin(server, adult, "1234") }
+			checking.await()
+			check.cancelAndJoin()
+		}
+
+		repository.getLock(server, adult)?.failedAttempts shouldBe 0
 	}
 
 	test("Changing the PIN keeps the chosen idle timeout") {

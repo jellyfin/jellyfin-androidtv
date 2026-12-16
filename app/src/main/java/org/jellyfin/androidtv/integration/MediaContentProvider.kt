@@ -14,6 +14,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.BuildConfig
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.auth.repository.SessionRepository
+import org.jellyfin.androidtv.auth.repository.SessionVisibility
 import org.jellyfin.androidtv.data.repository.ItemRepository
 import org.jellyfin.androidtv.integration.provider.ImageProvider
 import org.jellyfin.androidtv.util.ImageHelper
@@ -44,6 +46,7 @@ class MediaContentProvider : ContentProvider(), KoinComponent {
 	}
 
 	private val api by inject<ApiClient>()
+	private val sessionRepository by inject<SessionRepository>()
 	private val imageHelper by inject<ImageHelper>()
 
 	override fun onCreate(): Boolean = api.isUsable
@@ -56,6 +59,8 @@ class MediaContentProvider : ContentProvider(), KoinComponent {
 		sortOrder: String?
 	): Cursor? {
 		Timber.d("Query: %s", uri)
+
+		if (sessionRepository.visibility != SessionVisibility.PUBLIC) return null
 
 		when (uriMatcher.match(uri)) {
 			SEARCH_SUGGEST -> {

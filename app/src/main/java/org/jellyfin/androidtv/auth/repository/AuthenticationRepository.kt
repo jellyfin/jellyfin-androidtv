@@ -92,7 +92,7 @@ class AuthenticationRepositoryImpl(
 	private fun authenticatePin(server: Server, user: User, pin: String): Flow<LoginState> = flow {
 		when (val result = profileLockRepository.verifyPin(server.id, user.id, pin)) {
 			PinResult.Incorrect -> emit(IncorrectPinState)
-			is PinResult.Blocked -> emit(PinBlockedState(result.until))
+			is PinResult.Blocked -> emit(PinBlockedState(result.remaining))
 			PinResult.PasswordRequired -> emit(RequireSignInState)
 			PinResult.Correct -> {
 				val accessToken = authenticationStore.getUser(server.id, user.id)?.accessToken

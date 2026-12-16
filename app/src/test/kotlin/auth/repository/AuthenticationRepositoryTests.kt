@@ -21,6 +21,7 @@ import org.jellyfin.androidtv.auth.model.Server
 import org.jellyfin.androidtv.auth.store.AuthenticationPreferences
 import org.jellyfin.androidtv.auth.store.AuthenticationStore
 import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
 
 class AuthenticationRepositoryTests : FunSpec({
 	val server = Server(UUID.randomUUID(), "Server", "http://localhost", "99.0.0")
@@ -75,7 +76,7 @@ class AuthenticationRepositoryTests : FunSpec({
 	test("No other PIN result opens the profile") {
 		mapOf(
 			PinResult.Incorrect to IncorrectPinState,
-			PinResult.Blocked(1) to PinBlockedState(1),
+			PinResult.Blocked(30.seconds) to PinBlockedState(30.seconds),
 			PinResult.PasswordRequired to RequireSignInState,
 		).forEach { (result, state) ->
 			coEvery { profileLockRepository.verifyPin(any(), any(), any()) } returns result

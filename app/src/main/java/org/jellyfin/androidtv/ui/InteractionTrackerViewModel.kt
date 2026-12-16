@@ -7,9 +7,13 @@ import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.jellyfin.androidtv.auth.repository.ProfileLockRepository
+import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.playback.PlaybackControllerContainer
 import org.jellyfin.sdk.model.api.BaseItemDto
@@ -19,13 +23,18 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class InteractionTrackerViewModel(
 	private val userPreferences: UserPreferences,
-	private val playbackControllerContainer: PlaybackControllerContainer
+	private val playbackControllerContainer: PlaybackControllerContainer,
+	private val sessionRepository: SessionRepository,
+	private val profileLockRepository: ProfileLockRepository,
 ) : ViewModel() {
 	// Screensaver
 
 	private val timerScope = MainScope()
 	private var timer: Job? = null
 	private var locks = 0
+
+
+	private var profileLockTimer: Job? = null
 
 	// Still Watching
 
@@ -38,6 +47,11 @@ class InteractionTrackerViewModel(
 
 	private val inAppEnabled get() = userPreferences[UserPreferences.screensaverInAppEnabled]
 	private val timeout get() = userPreferences[UserPreferences.screensaverInAppTimeout].milliseconds
+	private val profileLockTimeout
+		get() = sessionRepository.currentSession.value
+			?.let { session -> profileLockRepository.getLock(session.serverId, session.userId) }
+			?.idleTimeout
+			?.milliseconds
 	private val stillWatchingBehavior get() = userPreferences[UserPreferences.stillWatchingBehavior]
 
 	// State
@@ -47,6 +61,9 @@ class InteractionTrackerViewModel(
 
 	private val _keepScreenOn = MutableStateFlow(inAppEnabled)
 	val keepScreenOn get() = _keepScreenOn.asStateFlow()
+
+	private val _profileIdle = MutableSharedFlow<Unit>()
+	val profileIdle get() = _profileIdle.asSharedFlow()
 
 	var activityPaused: Boolean = false
 		set(value) {
@@ -112,8 +129,21 @@ class InteractionTrackerViewModel(
 			}
 		}
 
+		restartProfileLockTimer()
+
 		// Update KEEP_SCREEN_ON flag value
 		_keepScreenOn.value = inAppEnabled || locks > 0
+	}
+
+	fun restartProfileLockTimer() {
+		profileLockTimer?.cancel()
+		val profileLockTimeout = profileLockTimeout
+		if (profileLockTimeout != null && !activityPaused && locks == 0) {
+			profileLockTimer = timerScope.launch {
+				delay(profileLockTimeout)
+				_profileIdle.emit(Unit)
+			}
+		}
 	}
 
 	/**

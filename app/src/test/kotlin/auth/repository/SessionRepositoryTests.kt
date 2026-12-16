@@ -2,10 +2,12 @@ package org.jellyfin.androidtv.auth.repository
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.jellyfin.androidtv.auth.model.AuthenticationStoreUser
 import org.jellyfin.androidtv.auth.store.AuthenticationPreferences
 import org.jellyfin.androidtv.auth.store.AuthenticationStore
@@ -18,6 +20,7 @@ class SessionRepositoryTests : FunSpec({
 	val serverRepository = mockk<ServerRepository>(relaxed = true) {
 		coEvery { getServer(serverId, any()) } returns null
 	}
+	val userRepository = mockk<UserRepository>(relaxed = true)
 	val profileLockRepository = mockk<ProfileLockRepository>()
 	val repository = SessionRepositoryImpl(
 		authenticationPreferences = mockk(relaxed = true) {
@@ -32,7 +35,7 @@ class SessionRepositoryTests : FunSpec({
 		userApiClient = mockk(),
 		preferencesRepository = mockk(),
 		defaultDeviceInfo = mockk(),
-		userRepository = mockk(relaxed = true),
+		userRepository = userRepository,
 		serverRepository = serverRepository,
 		telemetryPreferences = mockk(),
 		profileLockRepository = profileLockRepository,
@@ -45,6 +48,14 @@ class SessionRepositoryTests : FunSpec({
 		coVerify(exactly = 0) { serverRepository.getServer(any(), any()) }
 		repository.currentSession.value shouldBe null
 		repository.visibility shouldBe SessionVisibility.SIGNED_OUT
+	}
+
+	test("Leaving the app does not sign out the current user because another profile is locked") {
+		clearMocks(userRepository)
+		every { profileLockRepository.hasLocks } returns true
+		repository.restoreSession(destroyOnly = true)
+
+		verify(exactly = 0) { userRepository.setCurrentUser(null) }
 	}
 
 	test("The last user is signed in automatically without locks") {

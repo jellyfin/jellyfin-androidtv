@@ -1,6 +1,7 @@
 package org.jellyfin.androidtv.auth.repository
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -8,19 +9,20 @@ import org.jellyfin.androidtv.auth.model.ProfileLock
 import org.jellyfin.androidtv.auth.store.AuthenticationStore
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.time.Clock
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 sealed interface PinResult {
 	data object Correct : PinResult
 	data object Incorrect : PinResult
-	data class Blocked(val until: Long) : PinResult
+	data class Blocked(val remaining: Duration) : PinResult
 	data object PasswordRequired : PinResult
 }
 
@@ -32,6 +34,7 @@ interface ProfileLockRepository {
 	suspend fun setPin(serverId: UUID, userId: UUID, pin: String)
 	suspend fun removePin(serverId: UUID, userId: UUID)
 	suspend fun setIdleTimeout(serverId: UUID, userId: UUID, timeout: Duration)
+	fun getRemainingDelay(serverId: UUID, userId: UUID): Duration
 	suspend fun verifyPin(serverId: UUID, userId: UUID, pin: String): PinResult
 	suspend fun clearFailedAttempts(serverId: UUID, userId: UUID)
 
@@ -43,7 +46,7 @@ interface ProfileLockRepository {
 
 class ProfileLockRepositoryImpl(
 	private val authenticationStore: AuthenticationStore,
-	private val clock: Clock = Clock.systemUTC(),
+	private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : ProfileLockRepository {
 	companion object {
 		// PBKDF2WithHmacSHA256 requires API 26
@@ -58,6 +61,7 @@ class ProfileLockRepositoryImpl(
 	}
 
 	private val mutex = Mutex()
+	private val lastAttempts = ConcurrentHashMap<Pair<UUID, UUID>, TimeMark>()
 
 	override val hasLocks
 		get() = authenticationStore.getServers().keys.any(::isServerLocked)
@@ -89,40 +93,50 @@ class ProfileLockRepositoryImpl(
 	}
 
 	override suspend fun clearFailedAttempts(serverId: UUID, userId: UUID) = update(serverId, userId) { current ->
-		current?.copy(failedAttempts = 0, blockedUntil = 0)
+		current?.copy(failedAttempts = 0)
 	}
 
-	override suspend fun verifyPin(serverId: UUID, userId: UUID, pin: String): PinResult = mutex.withLock {
+	override fun getRemainingDelay(serverId: UUID, userId: UUID): Duration {
+		val delay = delayAfter(getLock(serverId, userId)?.failedAttempts ?: 0)
+		if (delay == Duration.ZERO) return Duration.ZERO
+
+		val lastAttempt = lastAttempts.getOrPut(serverId to userId) { timeSource.markNow() }
+		return (delay - lastAttempt.elapsedNow()).coerceAtLeast(Duration.ZERO)
+	}
+
+	override suspend fun verifyPin(serverId: UUID, userId: UUID, pin: String): PinResult = withContext(NonCancellable) {
+		mutex.withLock { checkPin(serverId, userId, pin) }
+	}
+
+	private suspend fun checkPin(serverId: UUID, userId: UUID, pin: String): PinResult {
 		val lock = getLock(serverId, userId) ?: return PinResult.PasswordRequired
 		if (lock.failedAttempts >= ATTEMPTS_BEFORE_PASSWORD) return PinResult.PasswordRequired
-		if (isBlocked(lock)) return PinResult.Blocked(lock.blockedUntil)
+
+		val remainingDelay = getRemainingDelay(serverId, userId)
+		if (remainingDelay.isPositive()) return PinResult.Blocked(remainingDelay)
 
 		// Count the attempt before checking it so closing the app can't be used to avoid the limit
 		val attempts = lock.failedAttempts + 1
-		val attempted = lock.copy(failedAttempts = attempts, blockedUntil = clock.millis() + delayAfter(attempts).inWholeMilliseconds)
-		save(serverId, userId, attempted)
+		save(serverId, userId, lock.copy(failedAttempts = attempts))
 
 		if (MessageDigest.isEqual(hash(pin, lock.salt.hexToByteArray()), lock.hash.hexToByteArray())) {
-			save(serverId, userId, lock.copy(failedAttempts = 0, blockedUntil = 0))
+			save(serverId, userId, lock.copy(failedAttempts = 0))
 			return PinResult.Correct
 		}
 
-		when {
+		lastAttempts[serverId to userId] = timeSource.markNow()
+		val delay = delayAfter(attempts)
+
+		return when {
 			attempts >= ATTEMPTS_BEFORE_PASSWORD -> PinResult.PasswordRequired
-			isBlocked(attempted) -> PinResult.Blocked(attempted.blockedUntil)
+			delay.isPositive() -> PinResult.Blocked(delay)
 			else -> PinResult.Incorrect
 		}
 	}
 
 	private fun delayAfter(attempts: Int) = when {
-		attempts < ATTEMPTS_BEFORE_DELAY -> Duration.ZERO
+		attempts !in ATTEMPTS_BEFORE_DELAY until ATTEMPTS_BEFORE_PASSWORD -> Duration.ZERO
 		else -> FIRST_DELAY * (1 shl (attempts - ATTEMPTS_BEFORE_DELAY))
-	}
-
-	// Ignores impossible delays, which appear when the device clock is corrected
-	private fun isBlocked(lock: ProfileLock): Boolean {
-		val remaining = (lock.blockedUntil - clock.millis()).milliseconds
-		return remaining.isPositive() && remaining <= delayAfter(lock.failedAttempts)
 	}
 
 	private suspend fun update(serverId: UUID, userId: UUID, transform: (ProfileLock?) -> ProfileLock?) = mutex.withLock {

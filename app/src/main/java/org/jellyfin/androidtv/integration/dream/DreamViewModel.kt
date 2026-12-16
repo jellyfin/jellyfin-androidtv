@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
+import org.jellyfin.androidtv.auth.repository.SessionRepository
+import org.jellyfin.androidtv.auth.repository.SessionVisibility
 import org.jellyfin.androidtv.integration.dream.model.DreamContent
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.util.apiclient.getUrl
@@ -48,6 +50,7 @@ class DreamViewModel(
 	private val context: Context,
 	playbackManager: PlaybackManager,
 	private val userPreferences: UserPreferences,
+	private val sessionRepository: SessionRepository,
 ) : ViewModel() {
 	@OptIn(ExperimentalCoroutinesApi::class)
 	private val _mediaContent = playbackManager.queue.entry
@@ -99,7 +102,7 @@ class DreamViewModel(
 		errorDelay: Duration,
 	): Flow<DreamContent.LibraryShowcase?> = flow {
 		while (true) {
-			val items = try {
+			val items = if (sessionRepository.visibility == SessionVisibility.SIGNED_OUT) null else try {
 				withContext(Dispatchers.IO) {
 					val response by api.itemsApi.getItems(
 						includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
@@ -125,6 +128,7 @@ class DreamViewModel(
 				delay(noItemsDelay)
 			} else {
 				for (item in items) {
+					if (sessionRepository.visibility == SessionVisibility.SIGNED_OUT) break
 					if (item.itemBackdropImages.isEmpty()) continue
 					val showcase = item.asLibraryShowcase() ?: continue
 					emit(showcase)

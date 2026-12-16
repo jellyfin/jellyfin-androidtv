@@ -85,7 +85,7 @@ class SessionRepositoryImpl(
 
 			when {
 				alwaysAuthenticate -> destroyCurrentSession()
-				profileLockRepository.hasLocks -> destroyCurrentSession()
+				profileLockRepository.hasLocks && !destroyOnly -> destroyCurrentSession()
 				autoLoginBehavior == DISABLED -> destroyCurrentSession()
 				autoLoginBehavior == LAST_USER && !destroyOnly -> setCurrentSession(createLastUserSession())
 				autoLoginBehavior == SPECIFIC_USER && !destroyOnly -> {

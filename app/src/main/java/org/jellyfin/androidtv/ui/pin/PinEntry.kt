@@ -49,6 +49,10 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -66,6 +70,7 @@ private val KeyHeight = 48.dp
 private val KeySpacing = 8.dp
 private val ArrowSize = 8.dp
 private val ArrowSpace = 24.dp
+private const val InitialRow = 1
 
 enum class PinEntryStatus {
 	ENTERING,
@@ -98,7 +103,6 @@ fun PinEntry(
 	var pin by remember { mutableStateOf("") }
 	var submitted by remember { mutableStateOf(false) }
 	val busy = status == PinEntryStatus.CHECKING || status == PinEntryStatus.ACCEPTED
-	val padAlpha by animateFloatAsState(if (busy) 0f else 1f)
 
 	fun clearSubmitted() {
 		if (submitted) pin = ""
@@ -159,25 +163,16 @@ fun PinEntry(
 		Spacer(Modifier.height(KeySpacing * 2))
 
 		Box(contentAlignment = Alignment.Center) {
-			// The D-pad is physical, so the keys keep their side in right-to-left languages
-			CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-				Column(
-					modifier = Modifier.alpha(padAlpha),
-					horizontalAlignment = Alignment.CenterHorizontally,
-				) {
-					PinRow(listOf(digitKey(1), digitKey(2), digitKey(3)), busy)
-					PinRow(listOf(digitKey(4), digitKey(5), digitKey(6)), busy, Modifier.focusRequester(focusRequester))
-					PinRow(listOf(digitKey(7), digitKey(8), digitKey(9)), busy)
-					PinRow(listOf(deleteKey, digitKey(0), confirmKey), busy)
-					Spacer(Modifier.height(KeySpacing))
-					Text(
-						text = stringResource(R.string.pin_hint),
-						fontSize = 12.sp,
-						color = JellyfinTheme.colorScheme.listCaption,
-					)
-				}
-			}
-
+			PinPad(
+				rows = listOf(
+					(1..3).map(::digitKey),
+					(4..6).map(::digitKey),
+					(7..9).map(::digitKey),
+					listOf(deleteKey, digitKey(0), confirmKey),
+				),
+				busy = busy,
+				focusRequester = focusRequester,
+			)
 			if (busy) PinProgress(accepted = status == PinEntryStatus.ACCEPTED)
 		}
 	}
@@ -191,10 +186,8 @@ private fun PinDots(
 	total: Int,
 	status: PinEntryStatus,
 	modifier: Modifier = Modifier,
-) = Row(
-	modifier = modifier,
-	horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
+	val description = stringResource(R.string.pin_digits_entered, filled, total)
 	val color by animateColorAsState(
 		when (status) {
 			PinEntryStatus.ACCEPTED -> JellyfinTheme.colorScheme.selectionControlActive
@@ -203,13 +196,46 @@ private fun PinDots(
 		}
 	)
 
-	repeat(total) { index ->
-		Box(
-			modifier = Modifier
-				.size(14.dp)
-				.border(2.dp, color, CircleShape)
-				.then(if (index < filled) Modifier.background(color, CircleShape) else Modifier)
-		)
+	Row(
+		modifier = modifier.semantics {
+			contentDescription = description
+			liveRegion = LiveRegionMode.Polite
+		},
+		horizontalArrangement = Arrangement.spacedBy(12.dp),
+	) {
+		repeat(total) { index ->
+			Box(
+				modifier = Modifier
+					.size(14.dp)
+					.border(2.dp, color, CircleShape)
+					.then(if (index < filled) Modifier.background(color, CircleShape) else Modifier)
+			)
+		}
+	}
+}
+
+@Composable
+private fun PinPad(
+	rows: List<List<PinKey?>>,
+	busy: Boolean,
+	focusRequester: FocusRequester,
+) {
+	val alpha by animateFloatAsState(if (busy) 0f else 1f)
+
+	// The D-pad is physical, so the keys keep their side in right-to-left languages
+	CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+		Column(
+			modifier = Modifier.alpha(alpha),
+			horizontalAlignment = Alignment.CenterHorizontally,
+		) {
+			rows.forEachIndexed { index, keys -> PinRow(keys, busy, if (index == InitialRow) Modifier.focusRequester(focusRequester) else Modifier) }
+			Spacer(Modifier.height(KeySpacing))
+			Text(
+				text = stringResource(R.string.pin_hint),
+				fontSize = 14.sp,
+				color = JellyfinTheme.colorScheme.listCaption,
+			)
+		}
 	}
 }
 
@@ -239,6 +265,7 @@ private fun PinRow(
 
 	Row(
 		modifier = modifier
+			.semantics { contentDescription = keys.filterNotNull().joinToString { it.label } }
 			.onKeyEvent { event ->
 				val position = event.key.nativeKeyCode.toKeyPosition()
 				when {

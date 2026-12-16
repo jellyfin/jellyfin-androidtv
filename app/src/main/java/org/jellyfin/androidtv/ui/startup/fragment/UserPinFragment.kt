@@ -24,6 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.Fragment
@@ -55,14 +58,15 @@ import org.jellyfin.androidtv.util.createBundle
 import org.jellyfin.sdk.model.serializer.toUUID
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 @Composable
 private fun UserPinScreen(
 	userName: String,
 	pinLength: Int,
-	initialBlockedUntil: Long,
+	initialDelay: Duration,
 	authenticate: (pin: String) -> Flow<LoginState>,
 	onUsePassword: () -> Unit,
 	onConnectionFailed: () -> Unit,
@@ -70,12 +74,12 @@ private fun UserPinScreen(
 	val scope = rememberCoroutineScope()
 	var status by remember { mutableStateOf(PinEntryStatus.ENTERING) }
 	val busy = status == PinEntryStatus.CHECKING || status == PinEntryStatus.ACCEPTED
-	var blockedUntil by remember { mutableLongStateOf(initialBlockedUntil) }
+	var blockedUntil by remember { mutableStateOf(TimeSource.Monotonic.markNow() + initialDelay) }
 	var blockedSeconds by remember { mutableLongStateOf(0) }
 
 	LaunchedEffect(blockedUntil) {
 		do {
-			val remaining = (blockedUntil - System.currentTimeMillis()).milliseconds
+			val remaining = -blockedUntil.elapsedNow()
 			blockedSeconds = if (remaining.isPositive()) remaining.inWholeSeconds + 1 else 0
 			delay(1.seconds)
 		} while (blockedSeconds > 0)
@@ -94,7 +98,7 @@ private fun UserPinScreen(
 				}
 
 				when (state) {
-					is PinBlockedState -> blockedUntil = state.until
+					is PinBlockedState -> blockedUntil = TimeSource.Monotonic.markNow() + state.remaining
 					RequirePinState,
 					RequireSignInState -> onUsePassword()
 					ServerUnavailableState,
@@ -126,6 +130,7 @@ private fun UserPinScreen(
 			},
 			fontSize = 16.sp,
 			color = JellyfinTheme.colorScheme.onBackground,
+			modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
 		)
 		Spacer(Modifier.height(24.dp))
 		PinEntry(
@@ -168,7 +173,7 @@ class UserPinFragment : Fragment() {
 			UserPinScreen(
 				userName = user.name,
 				pinLength = lock.pinLength,
-				initialBlockedUntil = lock.blockedUntil,
+				initialDelay = remember { profileLockRepository.getRemainingDelay(serverId, userId) },
 				authenticate = { pin -> startupViewModel.authenticatePin(server, user, pin) },
 				onUsePassword = { showPasswordLogin(serverId.toString(), user.name) },
 				onConnectionFailed = {
