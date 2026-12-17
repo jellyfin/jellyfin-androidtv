@@ -718,5 +718,9 @@
     <string name="pin_hint">Up and down to change row, then left, OK or right</string>
     <string name="pin_blocked">Too many wrong PINs, try again in %1$s</string>
     <string name="pin_use_password">Use password</string>
+    <string name="pin_use_password_instead">Too many wrong PINs. Sign in with the password.</string>
+    <string name="profile_lock_confirm_pin">Enter your PIN to change the lock</string>
+    <string name="profile_lock_confirm_password">Enter your password to change the lock</string>
+    <string name="password_incorrect">Wrong password</string>
     <string name="pin_delete_digit">Delete digit</string>
 </resources>

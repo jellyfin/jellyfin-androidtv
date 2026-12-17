@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.auth.model.ApiClientErrorLoginState
 import org.jellyfin.androidtv.auth.model.AuthenticateMethod
 import org.jellyfin.androidtv.auth.model.AuthenticatedState
@@ -35,9 +36,11 @@ import org.jellyfin.androidtv.util.sdk.forUser
 import org.jellyfin.sdk.Jellyfin
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.exception.ApiClientException
+import org.jellyfin.sdk.api.client.exception.InvalidStatusException
 import org.jellyfin.sdk.api.client.exception.TimeoutException
 import org.jellyfin.sdk.api.client.extensions.authenticateUserByName
 import org.jellyfin.sdk.api.client.extensions.authenticateWithQuickConnect
+import org.jellyfin.sdk.api.client.extensions.sessionApi
 import org.jellyfin.sdk.api.client.extensions.userApi
 import org.jellyfin.sdk.model.DeviceInfo
 import org.jellyfin.sdk.model.api.AuthenticationResult
@@ -45,6 +48,7 @@ import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.UserDto
 import timber.log.Timber
 import java.time.Instant
+import java.util.UUID
 
 /**
  * Repository to manage authentication of the user in the app.
@@ -53,7 +57,12 @@ interface AuthenticationRepository {
 	fun authenticate(server: Server, method: AuthenticateMethod): Flow<LoginState>
 	fun logout(user: User): Boolean
 	fun getUserImageUrl(server: Server, user: User): String?
+
+	suspend fun verifyPassword(server: Server, userId: UUID, username: String, password: String): Boolean?
 }
+
+private const val HTTP_UNAUTHORIZED = 401
+private const val HTTP_FORBIDDEN = 403
 
 class AuthenticationRepositoryImpl(
 	private val jellyfin: Jellyfin,
@@ -64,6 +73,30 @@ class AuthenticationRepositoryImpl(
 	private val defaultDeviceInfo: DeviceInfo,
 	private val profileLockRepository: ProfileLockRepository,
 ) : AuthenticationRepository {
+	override suspend fun verifyPassword(server: Server, userId: UUID, username: String, password: String): Boolean? =
+		withContext(Dispatchers.IO) {
+			val api = jellyfin.createApi(server.address, deviceInfo = defaultDeviceInfo.forUser(UUID.randomUUID()))
+			try {
+				val result by api.userApi.authenticateUserByName(username, password)
+				result.accessToken?.let { token ->
+					api.update(accessToken = token)
+					try {
+						api.sessionApi.reportSessionEnded()
+					} catch (err: ApiClientException) {
+						Timber.w(err, "Unable to end the session used to check the password")
+					}
+				}
+				profileLockRepository.clearFailedAttempts(server.id, userId)
+				true
+			} catch (err: InvalidStatusException) {
+				Timber.w(err, "Password check failed")
+				if (err.status == HTTP_UNAUTHORIZED || err.status == HTTP_FORBIDDEN) false else null
+			} catch (err: ApiClientException) {
+				Timber.w(err, "Unable to check the password")
+				null
+			}
+		}
+
 	override fun authenticate(server: Server, method: AuthenticateMethod): Flow<LoginState> {
 		return when (method) {
 			is AutomaticAuthenticateMethod -> authenticateAutomatic(server, method.user)
