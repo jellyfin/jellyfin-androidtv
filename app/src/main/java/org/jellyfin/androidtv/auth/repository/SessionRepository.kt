@@ -8,11 +8,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.androidtv.auth.model.Server
 import org.jellyfin.androidtv.auth.store.AuthenticationPreferences
 import org.jellyfin.androidtv.auth.store.AuthenticationStore
 import org.jellyfin.androidtv.preference.PreferencesRepository
 import org.jellyfin.androidtv.preference.TelemetryPreferences
+import org.jellyfin.androidtv.preference.constant.UserSelectBehavior
 import org.jellyfin.androidtv.preference.constant.UserSelectBehavior.DISABLED
 import org.jellyfin.androidtv.preference.constant.UserSelectBehavior.LAST_USER
 import org.jellyfin.androidtv.preference.constant.UserSelectBehavior.SPECIFIC_USER
@@ -25,6 +27,7 @@ import org.jellyfin.sdk.model.DeviceInfo
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import timber.log.Timber
 import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
 
 data class Session(
 	val userId: UUID,
@@ -68,6 +71,10 @@ class SessionRepositoryImpl(
 	private val telemetryPreferences: TelemetryPreferences,
 	private val profileLockRepository: ProfileLockRepository,
 ) : SessionRepository {
+	private companion object {
+		val SERVER_PIN_TIMEOUT = 5.seconds
+	}
+
 	private val currentSessionMutex = Mutex()
 	private val _currentSession = MutableStateFlow<Session?>(null)
 	override val currentSession = _currentSession.asStateFlow()
@@ -82,6 +89,8 @@ class SessionRepositoryImpl(
 
 			val alwaysAuthenticate = authenticationPreferences[AuthenticationPreferences.alwaysAuthenticate]
 			val autoLoginBehavior = authenticationPreferences[AuthenticationPreferences.autoLoginUserBehavior]
+
+			if (!alwaysAuthenticate && !destroyOnly) syncAutoLoginServerPin(autoLoginBehavior)
 
 			when {
 				alwaysAuthenticate -> destroyCurrentSession()
@@ -191,6 +200,23 @@ class SessionRepositoryImpl(
 		_currentSession.value = session
 
 		return true
+	}
+
+	private suspend fun syncAutoLoginServerPin(behavior: UserSelectBehavior) {
+		if (profileLockRepository.hasLocks) return
+		val (serverId, userId) = autoLoginTarget(behavior) ?: return
+		withTimeoutOrNull(SERVER_PIN_TIMEOUT) { profileLockRepository.syncServerPin(serverId, userId) }
+	}
+
+	private fun autoLoginTarget(behavior: UserSelectBehavior): Pair<UUID, UUID>? {
+		val (serverId, userId) = when (behavior) {
+			LAST_USER -> AuthenticationPreferences.lastServerId to AuthenticationPreferences.lastUserId
+			SPECIFIC_USER -> AuthenticationPreferences.autoLoginServerId to AuthenticationPreferences.autoLoginUserId
+			DISABLED -> return null
+		}
+
+		return (authenticationPreferences[serverId].toUUIDOrNull() ?: return null) to
+			(authenticationPreferences[userId].toUUIDOrNull() ?: return null)
 	}
 
 	private fun createLastUserSession(): Session? {

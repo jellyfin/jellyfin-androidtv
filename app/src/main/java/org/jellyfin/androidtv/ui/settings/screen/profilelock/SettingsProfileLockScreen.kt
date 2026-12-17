@@ -40,6 +40,14 @@ fun SettingsProfileLockScreen() {
 	var focusAfterConfirm by remember { mutableStateOf(false) }
 	val firstItemFocus = remember { FocusRequester() }
 
+	@Composable
+	fun FocusAfterConfirm() = LaunchedEffect(Unit) {
+		if (focusAfterConfirm) {
+			focusAfterConfirm = false
+			firstItemFocus.requestFocus()
+		}
+	}
+
 	if (lock != null && !confirmed) {
 		ProfileLockConfirm(session.serverId, session.userId, onConfirmed = {
 			confirmed = true
@@ -57,19 +65,16 @@ fun SettingsProfileLockScreen() {
 			)
 		}
 
-		item {
+		if (lock?.onServer == true) item {
+			ListSection(headingContent = { Text(stringResource(R.string.pin_on_server)) })
+		} else item {
 			ListButton(
 				headingContent = { Text(stringResource(if (lock == null) R.string.pin_set else R.string.pin_change)) },
 				onClick = { router.push(Routes.PROFILE_LOCK_PIN) },
 				modifier = Modifier.focusKey(Routes.PROFILE_LOCK_PIN, focusRequester = firstItemFocus),
 			)
 
-			LaunchedEffect(Unit) {
-				if (focusAfterConfirm) {
-					focusAfterConfirm = false
-					firstItemFocus.requestFocus()
-				}
-			}
+			FocusAfterConfirm()
 		}
 
 		if (lock != null) {
@@ -78,11 +83,16 @@ fun SettingsProfileLockScreen() {
 					headingContent = { Text(stringResource(R.string.profile_lock_timeout)) },
 					captionContent = { Text(formatLockTimeout(lock.idleTimeout)) },
 					onClick = { router.push(Routes.PROFILE_LOCK_TIMEOUT) },
-					modifier = Modifier.focusKey(Routes.PROFILE_LOCK_TIMEOUT),
+					modifier = Modifier.focusKey(
+						Routes.PROFILE_LOCK_TIMEOUT,
+						focusRequester = if (lock.onServer) firstItemFocus else remember { FocusRequester() },
+					),
 				)
+
+				if (lock.onServer) FocusAfterConfirm()
 			}
 
-			item { RemovePinButton(onRemove = { profileLockRepository.removePin(session.serverId, session.userId) }) }
+			if (!lock.onServer) item { RemovePinButton(onRemove = { profileLockRepository.removePin(session.serverId, session.userId) }) }
 		}
 	}
 }

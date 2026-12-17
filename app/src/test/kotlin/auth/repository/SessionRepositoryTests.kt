@@ -21,7 +21,9 @@ class SessionRepositoryTests : FunSpec({
 		coEvery { getServer(serverId, any()) } returns null
 	}
 	val userRepository = mockk<UserRepository>(relaxed = true)
-	val profileLockRepository = mockk<ProfileLockRepository>()
+	val profileLockRepository = mockk<ProfileLockRepository> {
+		coEvery { syncServerPin(any(), any()) } returns Unit
+	}
 	val repository = SessionRepositoryImpl(
 		authenticationPreferences = mockk(relaxed = true) {
 			every { get(AuthenticationPreferences.alwaysAuthenticate) } returns false
@@ -64,5 +66,16 @@ class SessionRepositoryTests : FunSpec({
 
 		coVerify(exactly = 1) { serverRepository.getServer(serverId, any()) }
 		repository.visibility shouldBe SessionVisibility.PUBLIC
+	}
+
+	test("A PIN added on the server stops the last user being signed in automatically") {
+		clearMocks(profileLockRepository, answers = false)
+		var serverPinSynced = false
+		coEvery { profileLockRepository.syncServerPin(serverId, userId) } answers { serverPinSynced = true }
+		every { profileLockRepository.hasLocks } answers { serverPinSynced }
+		repository.restoreSession(destroyOnly = false)
+
+		coVerify(exactly = 1) { profileLockRepository.syncServerPin(serverId, userId) }
+		repository.currentSession.value shouldBe null
 	}
 })

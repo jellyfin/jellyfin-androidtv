@@ -109,6 +109,7 @@ private fun PinConfirm(
 	var status by remember { mutableStateOf(PinEntryStatus.ENTERING) }
 	val incorrect = stringResource(R.string.pin_incorrect)
 	val blocked = stringResource(R.string.pin_blocked)
+	val unavailable = stringResource(R.string.server_connection_failed)
 	val passwordRequired = stringResource(R.string.pin_use_password_instead)
 
 	PinEntry(
@@ -123,6 +124,7 @@ private fun PinConfirm(
 					PinResult.Correct -> onConfirmed()
 					PinResult.Incorrect -> onMessage(incorrect)
 					is PinResult.Blocked -> onMessage(blocked.format(DateUtils.formatElapsedTime(result.remaining.inWholeSeconds)))
+					PinResult.ServerUnavailable -> onMessage(unavailable)
 					PinResult.PasswordRequired -> {
 						onMessage(passwordRequired)
 						onPasswordRequired()

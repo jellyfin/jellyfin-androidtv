@@ -706,6 +706,7 @@
     <string name="profile_lock_manage">This profile is locked. Open it to change its settings.</string>
     <string name="pin_set">Set PIN</string>
     <string name="pin_change">Change PIN</string>
+    <string name="pin_on_server">This profile\'s PIN is set on the server. Change or remove it there.</string>
     <string name="pin_remove">Remove PIN</string>
     <string name="pin_choose">Choose a PIN</string>
     <string name="pin_choose_description">4 to 6 digits</string>

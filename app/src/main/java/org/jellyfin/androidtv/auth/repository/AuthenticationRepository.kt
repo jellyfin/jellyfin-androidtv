@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.androidtv.auth.model.ApiClientErrorLoginState
 import org.jellyfin.androidtv.auth.model.AuthenticateMethod
 import org.jellyfin.androidtv.auth.model.AuthenticatedState
@@ -49,6 +50,7 @@ import org.jellyfin.sdk.model.api.UserDto
 import timber.log.Timber
 import java.time.Instant
 import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Repository to manage authentication of the user in the app.
@@ -63,6 +65,7 @@ interface AuthenticationRepository {
 
 private const val HTTP_UNAUTHORIZED = 401
 private const val HTTP_FORBIDDEN = 403
+private val SERVER_PIN_TIMEOUT = 5.seconds
 
 class AuthenticationRepositoryImpl(
 	private val jellyfin: Jellyfin,
@@ -106,7 +109,15 @@ class AuthenticationRepositoryImpl(
 		}
 	}
 
-	private fun authenticateAutomatic(server: Server, user: User): Flow<LoginState> {
+	private fun authenticateAutomatic(server: Server, user: User): Flow<LoginState> = flow {
+		if (authenticationStore.getUser(server.id, user.id)?.accessToken != null) {
+			withTimeoutOrNull(SERVER_PIN_TIMEOUT) { profileLockRepository.syncServerPin(server.id, user.id) }
+		}
+
+		emitAll(authenticateStoredUser(server, user))
+	}
+
+	private fun authenticateStoredUser(server: Server, user: User): Flow<LoginState> {
 		Timber.i("Authenticating user ${user.id}")
 
 		// Automatic logic is disabled when the always authenticate preference is enabled
@@ -127,6 +138,7 @@ class AuthenticationRepositoryImpl(
 			PinResult.Incorrect -> emit(IncorrectPinState)
 			is PinResult.Blocked -> emit(PinBlockedState(result.remaining))
 			PinResult.PasswordRequired -> emit(RequireSignInState)
+			PinResult.ServerUnavailable -> emit(ServerUnavailableState)
 			PinResult.Correct -> {
 				val accessToken = authenticationStore.getUser(server.id, user.id)?.accessToken
 				if (accessToken == null) emit(RequireSignInState)
@@ -185,6 +197,7 @@ class AuthenticationRepositoryImpl(
 
 		authenticateFinish(server, userInfo, accessToken)
 		profileLockRepository.clearFailedAttempts(server.id, user.id)
+		profileLockRepository.syncServerPin(server.id, user.id, afterSignIn = true)
 		val success = setActiveSession(user, server)
 		if (success) {
 			emit(AuthenticatedState)
@@ -206,6 +219,7 @@ class AuthenticationRepositoryImpl(
 			// Update user info
 			val userInfo by userApiClient.userApi.getCurrentUser()
 			authenticateFinish(server, userInfo, user.accessToken.orEmpty())
+			profileLockRepository.syncServerPin(server.id, user.id)
 			emit(AuthenticatedState)
 		} catch (err: TimeoutException) {
 			Timber.e(err, "Failed to connect to server")

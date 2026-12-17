@@ -35,6 +35,7 @@ import androidx.fragment.app.replace
 import androidx.fragment.compose.content
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.model.ApiClientErrorLoginState
@@ -65,7 +66,7 @@ import kotlin.time.TimeSource
 @Composable
 private fun UserPinScreen(
 	userName: String,
-	pinLength: Int,
+	pinLength: Int?,
 	initialDelay: Duration,
 	authenticate: (pin: String) -> Flow<LoginState>,
 	onUsePassword: () -> Unit,
@@ -169,12 +170,23 @@ class UserPinFragment : Fragment() {
 			return@content
 		}
 
+		var pinLength by remember { mutableStateOf(lock.pinLength.takeIf { it > 0 }) }
+
 		JellyfinTheme {
 			UserPinScreen(
 				userName = user.name,
-				pinLength = lock.pinLength,
+				pinLength = pinLength,
 				initialDelay = remember { profileLockRepository.getRemainingDelay(serverId, userId) },
-				authenticate = { pin -> startupViewModel.authenticatePin(server, user, pin) },
+				authenticate = { pin ->
+					startupViewModel.authenticatePin(server, user, pin).onEach { state ->
+						if (state == IncorrectPinState) {
+							pinLength = profileLockRepository.getLock(serverId, userId)?.pinLength?.takeIf { it > 0 }
+						}
+						if (state == RequireSignInState) {
+							Toast.makeText(context, R.string.pin_use_password_instead, Toast.LENGTH_LONG).show()
+						}
+					}
+				},
 				onUsePassword = { showPasswordLogin(serverId.toString(), user.name) },
 				onConnectionFailed = {
 					Toast.makeText(context, R.string.server_connection_failed, Toast.LENGTH_LONG).show()

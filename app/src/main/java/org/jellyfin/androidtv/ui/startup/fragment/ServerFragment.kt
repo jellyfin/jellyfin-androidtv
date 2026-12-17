@@ -212,8 +212,12 @@ class ServerFragment : Fragment() {
 		backgroundService.clearBackgrounds()
 
 		val server = serverIdArgument?.let(startupViewModel::getServer)
-		if (server != null) startupViewModel.loadUsers(server)
-		else navigateFragment<SelectServerFragment>(keepToolbar = true)
+		if (server != null) {
+			startupViewModel.loadUsers(server)
+			lifecycleScope.launch { profileLockRepository.syncServerPins(server.id) }
+		} else {
+			navigateFragment<SelectServerFragment>(keepToolbar = true)
+		}
 	}
 
 	private class UserAdapter(
