@@ -709,7 +709,9 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
             playbackControllerContainer.getValue().getPlaybackController().endPlayback();
         }
 
-        closePlayer();
+        // when this fragment is being removed, the navigation away from it has already happened. going back here would
+        // close whatever replaced it, such as a new player started by a remote play command
+        if (!isRemoving()) closePlayer();
     }
 
     public void show() {
@@ -807,7 +809,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         tvGuideBinding.channelsStatus.setText("");
         tvGuideBinding.filterStatus.setText("");
         final CustomPlaybackOverlayFragment self = this;
-        TvManager.getProgramsAsync(this, mCurrentDisplayChannelStartNdx, mCurrentDisplayChannelEndNdx, mCurrentGuideStart, mCurrentGuideEnd, new EmptyResponse(getLifecycle()) {
+        TvManager.getProgramsAsync(this, mCurrentDisplayChannelStartNdx, mCurrentDisplayChannelEndNdx, mCurrentGuideStart, mCurrentGuideEnd, new EmptyResponse(getViewLifecycleOwner().getLifecycle()) {
             @Override
             public void onResponse() {
                 if (!isActive()) return;
@@ -1295,6 +1297,9 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
     private void prepareChannelAdapter() {
         // create quick channel change row
         TvManager.loadAllChannels(this, response -> {
+            if (navigating || getView() == null
+                    || !getViewLifecycleOwner().getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) return null;
+
             List<BaseItemDto> channels = TvManager.getAllChannels();
             if (channels == null) return null;
             ArrayObjectAdapter channelAdapter = new ArrayObjectAdapter(new ChannelCardPresenter());
@@ -1334,6 +1339,10 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
     @Override
     public void onDestroy() {
         super.onDestroy();
+
+        // Leave the window alone when another player has already replaced this one
+        PlaybackController playbackController = playbackControllerContainer.getValue().getPlaybackController();
+        if (playbackController != null && playbackController.hasFragment() && playbackController.getFragment() != this) return;
 
         // Show system bars
         WindowCompat.setDecorFitsSystemWindows(requireActivity().getWindow(), true);

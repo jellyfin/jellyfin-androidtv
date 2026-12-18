@@ -2,6 +2,7 @@ package org.jellyfin.androidtv.ui.livetv
 
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,7 +33,7 @@ fun loadLiveTvChannels(fragment: Fragment, callback: (channels: Collection<BaseI
 	val liveTvPreferences by fragment.inject<LiveTvPreferences>()
 	val api by fragment.inject<ApiClient>()
 
-	fragment.lifecycleScope.launch {
+	fragment.viewLifecycleOwner.lifecycleScope.launch {
 		val sortDatePlayed =
 			liveTvPreferences[LiveTvPreferences.channelOrder] == ItemSortBy.DATE_PLAYED.serialName
 
@@ -47,7 +48,10 @@ fun loadLiveTvChannels(fragment: Fragment, callback: (channels: Collection<BaseI
 			}
 		}.fold(
 			onSuccess = { channels -> callback(channels) },
-			onFailure = { callback(null) },
+			onFailure = { error ->
+				if (error is CancellationException) throw error
+				callback(null)
+			},
 		)
 	}
 }
@@ -61,7 +65,7 @@ fun getPrograms(
 ) {
 	val api by fragment.inject<ApiClient>()
 
-	fragment.lifecycleScope.launch {
+	fragment.viewLifecycleOwner.lifecycleScope.launch {
 		runCatching {
 			withContext(Dispatchers.IO) {
 				api.liveTvApi.getLiveTvPrograms(
@@ -74,7 +78,10 @@ fun getPrograms(
 			}
 		}.fold(
 			onSuccess = { programs -> callback(programs) },
-			onFailure = { callback(null) },
+			onFailure = { error ->
+				if (error is CancellationException) throw error
+				callback(null)
+			},
 		)
 	}
 }

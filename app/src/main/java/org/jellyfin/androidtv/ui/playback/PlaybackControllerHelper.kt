@@ -6,6 +6,7 @@ import androidx.media3.common.C
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.ui.playback.segment.MediaSegmentAction
@@ -177,11 +178,15 @@ fun PlaybackController.applyMediaSegments(
 ) {
 	val mediaSegmentRepository by fragment.inject<MediaSegmentRepository>()
 
-	fragment?.clearSkipOverlay()
-	fragment.lifecycleScope.launch {
+	fragment?.viewLifecycleOwnerLiveData?.value?.lifecycleScope?.launch {
+		fragment?.clearSkipOverlay()
 		val mediaSegments = runCatching {
 			mediaSegmentRepository.getSegmentsForItem(item)
 		}.getOrNull().orEmpty()
+
+		ensureActive()
+		// Playback may have ended while the media segments were loading
+		if (!hasFragment()) return@launch
 
 		for (mediaSegment in mediaSegments) {
 			val action = mediaSegmentRepository.getMediaSegmentAction(mediaSegment)

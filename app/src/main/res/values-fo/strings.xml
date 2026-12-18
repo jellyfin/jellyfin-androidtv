@@ -226,7 +226,7 @@
     <string name="color_blue">Blátt</string>
     <string name="color_yellow">Gult</string>
     <string name="server_issue_unable_to_connect">Bar ikki til at sambinda</string>
-    <string name="server_issue_invalid_product">Ritbúnaður ambætarans er ikki sínamillumvirkin</string>
+    <string name="server_issue_invalid_product">Ritbúnaður ambætarans er ikki sínámillumvirkin</string>
     <string name="server_issue_missing_version">Bar ikki til at staðfesta ambætaraútgávuna</string>
     <string name="pref_customization">Brúkaratillagan</string>
     <string name="sort_accounts_by">Raða kontur eftir</string>
@@ -435,7 +435,7 @@
     <string name="color_pink">Ljósareyður</string>
     <string name="not_set">Ósett</string>
     <string name="segment_type_intro">Inngangir</string>
-    <string name="segment_type_outro">Endar</string>
+    <string name="segment_type_outro">Rullutekstir</string>
     <string name="settings_description">Tillaga appina til tín tørv</string>
     <string name="speech_error_no_permission">Vantar rættindi at brúka ljóðtakið. Vinaliga játta rættindini í kervistillingum.</string>
     <string name="color_custom">Tillaga lit</string>
@@ -542,7 +542,7 @@
     <string name="pref_still_watching_behavior_title">Vís atgerðaloysisspurning</string>
     <string name="pref_browsing">Kaging</string>
     <string name="lbl_showing">Vísir</string>
-    <string name="server_setup_incomplete">Uppsetanin av hesum ambætaranum er ikki liðug. Lat Jellyfin-vevsíðuna upp í einum vevkaga til tess at avgreiða uppsetanina áðrenn tú ritar inn.</string>
+    <string name="server_setup_incomplete">Ambætarin er ikki liðugt uppsettur. Lat Jellyfin-vevsíðuna upp í einum vevkaga til tess at avgreiða uppsetingina áðrenn tú ritar inn.</string>
     <string name="lbl_remove_users">Sum ein avleiðing av hesum verða allar tilhoyrandi kontur strikaðar</string>
     <string name="playback_info_container">Pakkasnið: %1$s</string>
     <string name="lbl_date_show_added">Innleggingardegi raðanna</string>
@@ -631,9 +631,9 @@
     <string name="lbl_tv_filter_status">fyri næstu %1$d tímarnar</string>
     <string name="lbl_display_preferences">Sýnisstillingar</string>
     <string name="pref_customization_description">Snið, forsíða, snarknappar</string>
-    <string name="server_issue_unsupported_version">Ambætaraútgávan %1$s er ikki sínamillumvirkin við hesa útgávuna av appini</string>
-    <string name="server_issue_outdated_version">Ambætaraútgávan %1$s er ikki sínamillumvirkin við hesa útgávuna av appini. Vinaliga dagfør til %2$s ella nýggjari</string>
-    <string name="server_unsupported_notification">Jellyfin-ambætaraútgávan %1$s er ikki sínamillumvirkin við hesa útgávuna av appini. Vinaliga dagfør til Jellyfin %2$s ella nýggjari til tess at halda á fram at brúka appina.</string>
+    <string name="server_issue_unsupported_version">Ambætaraútgávan %1$s er ikki sínámillumvirkin við hesa útgávuna av appini</string>
+    <string name="server_issue_outdated_version">Ambætaraútgávan %1$s er ikki sínámillumvirkin við hesa útgávuna av appini. Vinaliga dagfør til %2$s ella nýggjari</string>
+    <string name="server_unsupported_notification">Jellyfin-ambætaraútgávan %1$s er ikki sínámillumvirkin við hesa útgávuna av appini. Vinaliga dagfør til Jellyfin %2$s ella nýggjari til tess at halda á fram at brúka appina.</string>
     <string name="lbl_shuffle_queue">Blanda/Óblanda</string>
     <string name="prefer_exoplayer_ffmpeg">Nýt FFmpeg til ljóðspæling</string>
     <string name="prefer_exoplayer_ffmpeg_content">Nýt FFmpeg at avkota ljóð sjálvt um stýrikerviveitt kodekk eru tøk.</string>
