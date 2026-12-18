@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.fragment.app.Fragment
@@ -113,6 +114,33 @@ class MainActivity : FragmentActivity() {
 		lifecycleScope.launch(Dispatchers.IO) {
 			Timber.i("MainActivity stopped")
 			sessionRepository.restoreSession(destroyOnly = true)
+		}
+	}
+
+	override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+		clearDetachedFocus()
+		return super.dispatchKeyEvent(event)
+	}
+
+	/**
+	 * Clear focus when the focus chain points at a view that is no longer attached to its parent. This can happen
+	 * when a focused view is removed during a layout or fragment transition (e.g. when returning from the player).
+	 * Compose uses the focused view to search for the next focus target in embedded views, which crashes with
+	 * "parameter must be a descendant of this view" when the chain is broken.
+	 */
+	private fun clearDetachedFocus() {
+		var parent = window.decorView as? ViewGroup ?: return
+
+		while (true) {
+			val child = parent.focusedChild ?: return
+
+			if (child.parent !== parent) {
+				Timber.w("Clearing focus from detached view $child")
+				parent.clearChildFocus(child)
+				return
+			}
+
+			parent = child as? ViewGroup ?: return
 		}
 	}
 
