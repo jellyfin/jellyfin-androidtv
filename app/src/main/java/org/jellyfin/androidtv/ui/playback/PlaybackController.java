@@ -123,6 +123,9 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     private boolean directStreamLiveTv;
     private int playbackRetries = 0;
     private long lastPlaybackError = 0;
+    // item id + audio index of the last stream rebuild done to switch audio, used to prevent restart loops
+    @Nullable
+    private String lastRebuiltAudioSwitch = null;
 
     private Display.Mode[] mDisplayModes;
     private RefreshRateSwitchingBehavior refreshRateSwitchingBehavior = RefreshRateSwitchingBehavior.DISABLED;
@@ -819,6 +822,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         Timber.i("trying to switch audio stream from %s to %s", currAudioIndex, index);
         if (currAudioIndex == index) {
             Timber.d("skipping setting audio stream, already set to requested index %s", index);
+            lastRebuiltAudioSwitch = null;
             if (mCurrentOptions.getAudioStreamIndex() == null || mCurrentOptions.getAudioStreamIndex() != index) {
                 Timber.i("setting mCurrentOptions audio stream index from %s to %s", mCurrentOptions.getAudioStreamIndex(), index);
                 mCurrentOptions.setAudioStreamIndex(index);
@@ -833,9 +837,24 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             mCurrentOptions.setMediaSourceId(currentMediaSource.getId());
             mCurrentOptions.setAudioStreamIndex(index);
         } else {
+            String rebuildKey = getCurrentlyPlayingItem().getId() + ":" + index;
+            if (rebuildKey.equals(lastRebuiltAudioSwitch)) {
+                // Already rebuilt the stream for this track once and still can't select it, give up instead of looping
+                Timber.w("Audio stream %s still unavailable after rebuilding the stream, keeping current track", index);
+                return;
+            }
+            lastRebuiltAudioSwitch = rebuildKey;
+
             startSpinner();
             mCurrentOptions.setMediaSourceId(currentMediaSource.getId());
             mCurrentOptions.setAudioStreamIndex(index);
+            if (!isTranscoding()) {
+                // The player can't decode the requested track, so a direct play/stream would return the same
+                // unplayable track. Ask the server to transcode instead.
+                Timber.i("Audio stream %s is not playable by the internal player, requesting a transcode", index);
+                mCurrentOptions.setEnableDirectPlay(false);
+                mCurrentOptions.setEnableDirectStream(false);
+            }
             stop();
             playInternal(getCurrentlyPlayingItem(), mCurrentPosition, mCurrentOptions);
             mPlaybackState = PlaybackState.BUFFERING;
@@ -917,6 +936,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
 
     private void resetPlayerErrors() {
         playbackRetries = 0;
+        lastRebuiltAudioSwitch = null;
     }
 
     private void clearPlaybackSessionOptions() {
