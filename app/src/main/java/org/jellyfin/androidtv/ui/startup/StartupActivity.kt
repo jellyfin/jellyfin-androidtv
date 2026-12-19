@@ -17,6 +17,7 @@ import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.work.WorkManager
 import androidx.work.await
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -33,12 +34,15 @@ import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.data.eventhandling.SocketHandler
 import org.jellyfin.androidtv.databinding.ActivityStartupBinding
 import org.jellyfin.androidtv.integration.LeanbackChannelWorker
+import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.background.AppBackground
 import org.jellyfin.androidtv.ui.browsing.MainActivity
 import org.jellyfin.androidtv.ui.itemhandling.ItemLauncherHelper
+import org.jellyfin.androidtv.ui.navigation.Destination
 import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.androidtv.ui.playback.MediaManager
+import org.jellyfin.androidtv.ui.playback.VideoQueueManager
 import org.jellyfin.androidtv.ui.startup.fragment.SelectServerFragment
 import org.jellyfin.androidtv.ui.startup.fragment.ServerFragment
 import org.jellyfin.androidtv.ui.startup.fragment.SplashFragment
@@ -46,7 +50,11 @@ import org.jellyfin.androidtv.ui.startup.fragment.StartupToolbarFragment
 import org.jellyfin.androidtv.util.applyTheme
 import org.jellyfin.androidtv.util.createBundle
 import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.api.client.extensions.liveTvApi
 import org.jellyfin.sdk.api.client.extensions.userLibraryApi
+import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -58,11 +66,15 @@ class StartupActivity : FragmentActivity() {
 		const val EXTRA_ITEM_ID = "ItemId"
 		const val EXTRA_ITEM_IS_USER_VIEW = "ItemIsUserView"
 		const val EXTRA_HIDE_SPLASH = "HideSplash"
+		const val EXTRA_PLAY_NOW = "PlayNow"
+		const val EXTRA_CHANNEL_ID = "ChannelId"
 	}
 
 	private val startupViewModel: StartupViewModel by viewModel()
 	private val api: ApiClient by inject()
 	private val mediaManager: MediaManager by inject()
+	private val videoQueueManager: VideoQueueManager by inject()
+	private val userPreferences: UserPreferences by inject()
 	private val sessionRepository: SessionRepository by inject()
 	private val userRepository: UserRepository by inject()
 	private val navigationRepository: NavigationRepository by inject()
@@ -140,8 +152,13 @@ class StartupActivity : FragmentActivity() {
 			else -> intent.getStringExtra(EXTRA_ITEM_ID)
 		}?.toUUIDOrNull()
 		val itemIsUserView = intent.getBooleanExtra(EXTRA_ITEM_IS_USER_VIEW, false)
+		val playNow = intent.getBooleanExtra(EXTRA_PLAY_NOW, false)
+		val channelId = intent.getStringExtra(EXTRA_CHANNEL_ID)?.toUUIDOrNull()
 
-		Timber.i("Determining next activity (action=${intent.action}, itemId=$itemId, itemIsUserView=$itemIsUserView)")
+		Timber.i(
+			"Determining next activity (action=${intent.action}, itemId=$itemId, " +
+				"itemIsUserView=$itemIsUserView, playNow=$playNow, channelId=$channelId)"
+		)
 
 		// Update background worker
 		with(ProcessLifecycleOwner.get().lifecycleScope) {
@@ -163,15 +180,11 @@ class StartupActivity : FragmentActivity() {
 			intent.action == Intent.ACTION_SEARCH -> Destinations.search(
 				query = intent.getStringExtra(SearchManager.QUERY)
 			)
+			// Direct playback is requested (e.g. Live TV channel/program or video item)
+			playNow && (channelId != null || itemId != null) -> resolvePlayNowDestination(itemId, channelId)
+				?: resolveFallbackDestination(itemId, itemIsUserView)
 			// User view item is requested
-			itemId != null && itemIsUserView -> runCatching {
-				val item = withContext(Dispatchers.IO) {
-					api.userLibraryApi.getItem(itemId = itemId).content
-				}
-				ItemLauncherHelper.getUserViewDestination(item)
-			}.onFailure { throwable ->
-				Timber.w(throwable, "Failed to retrieve item $itemId from server.")
-			}.getOrNull()
+			itemId != null && itemIsUserView -> resolveUserViewDestination(itemId)
 			// Other item is requested
 			itemId != null -> Destinations.itemDetails(itemId)
 			// No destination requested, use default
@@ -186,6 +199,80 @@ class StartupActivity : FragmentActivity() {
 		Timber.i("Opening next activity $intent")
 		startActivity(intent)
 		finishAfterTransition()
+	}
+
+	private suspend fun resolveUserViewDestination(itemId: UUID): Destination.Fragment? = runCatching {
+		val item = withContext(Dispatchers.IO) {
+			api.userLibraryApi.getItem(itemId = itemId).content
+		}
+		ItemLauncherHelper.getUserViewDestination(item)
+	}.onFailure { throwable ->
+		if (throwable is CancellationException) throw throwable
+		Timber.w(throwable, "Failed to retrieve item $itemId from server.")
+	}.getOrNull()
+
+	private suspend fun resolveFallbackDestination(
+		itemId: UUID?,
+		itemIsUserView: Boolean,
+	): Destination.Fragment? = when {
+		itemId != null && itemIsUserView -> resolveUserViewDestination(itemId)
+		itemId != null -> Destinations.itemDetails(itemId)
+		else -> null
+	}
+
+	private suspend fun resolvePlayNowDestination(
+		itemId: UUID?,
+		channelId: UUID?,
+	): Destination.Fragment? = runCatching {
+		val playableItem = withContext(Dispatchers.IO) {
+			when {
+				channelId != null -> fetchLiveTvChannel(channelId)
+				itemId != null -> resolvePlayableItem(itemId)
+				else -> null
+			}
+		} ?: return@runCatching null
+
+		videoQueueManager.setCurrentVideoQueue(listOf(playableItem))
+		videoQueueManager.setCurrentMediaPosition(0)
+
+		if (userPreferences[UserPreferences.playbackRewriteVideoEnabled]) {
+			Destinations.videoPlayerNew(null)
+		} else {
+			Destinations.videoPlayer(null)
+		}
+	}.onFailure { throwable ->
+		if (throwable is CancellationException) throw throwable
+		Timber.w(throwable, "Failed to resolve direct playback for itemId=$itemId, channelId=$channelId.")
+	}.getOrNull()
+
+	private suspend fun resolvePlayableItem(itemId: UUID): BaseItemDto? {
+		val item = api.userLibraryApi.getItem(itemId = itemId).content
+		return when (item.type) {
+			BaseItemKind.TV_CHANNEL -> fetchLiveTvChannel(item.id)
+			BaseItemKind.PROGRAM -> {
+				val targetChannelId = item.channelId ?: item.parentId ?: return null
+				fetchLiveTvChannel(targetChannelId, item)
+			}
+			else -> item.takeIf { it.mediaType == MediaType.VIDEO }
+		}
+	}
+
+	private suspend fun fetchLiveTvChannel(
+		channelId: UUID,
+		fallbackProgram: BaseItemDto? = null,
+	): BaseItemDto {
+		val channel = api.liveTvApi.getChannel(channelId).content
+		val program = channel.currentProgram ?: fallbackProgram
+		return if (program != null) {
+			channel.copy(
+				premiereDate = program.premiereDate,
+				endDate = program.endDate,
+				officialRating = program.officialRating,
+				runTimeTicks = program.runTimeTicks,
+			)
+		} else {
+			channel
+		}
 	}
 
 	// Fragment switching
