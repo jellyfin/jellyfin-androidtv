@@ -299,6 +299,8 @@ class SdkPlaybackHelper(
 				response.items
 			}
 
+			if (items.isEmpty()) return@launch
+
 			val pos = position?.ticks ?: items[0].userData?.playbackPositionTicks?.ticks?.minus(
 				resumeSubtractDuration
 			) ?: Duration.ZERO
@@ -311,6 +313,20 @@ class SdkPlaybackHelper(
 				index ?: 0,
 				shuffle,
 			)
+		}
+	}
+
+	override fun retrieveAndQueue(itemIds: List<UUID>, context: Context) {
+		getScope(context).launch {
+			val items = withContext(Dispatchers.IO) {
+				val response by api.itemsApi.getItems(
+					ids = itemIds,
+					fields = ItemRepository.itemFields,
+				)
+				response.items
+			}
+
+			if (items.isNotEmpty()) playbackLauncher.addToQueue(context, items)
 		}
 	}
 

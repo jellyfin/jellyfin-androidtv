@@ -15,6 +15,13 @@ class VideoQueueManager {
 		_currentMediaPosition = 0
 	}
 
+	fun addToVideoQueue(items: List<BaseItemDto>) {
+		if (items.isEmpty()) return
+
+		_currentVideoQueue = _currentVideoQueue + items
+		if (_currentMediaPosition == -1) _currentMediaPosition = 0
+	}
+
 	fun getCurrentVideoQueue(): List<BaseItemDto> = _currentVideoQueue
 
 	fun setCurrentMediaPosition(currentMediaPosition: Int) {

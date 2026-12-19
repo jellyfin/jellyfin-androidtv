@@ -33,6 +33,7 @@ import org.jellyfin.sdk.model.api.GeneralCommandType
 import org.jellyfin.sdk.model.api.LibraryChangedMessage
 import org.jellyfin.sdk.model.api.LibraryUpdateInfo
 import org.jellyfin.sdk.model.api.MediaType
+import org.jellyfin.sdk.model.api.PlayCommand
 import org.jellyfin.sdk.model.api.PlayMessage
 import org.jellyfin.sdk.model.api.PlaystateCommand
 import org.jellyfin.sdk.model.api.PlaystateMessage
@@ -174,13 +175,16 @@ class SocketHandler(
 		val itemIds = message.data?.itemIds ?: return
 
 		runCatching {
-			playbackHelper.retrieveAndPlay(
-				itemIds,
-				false,
-				message.data?.startPositionTicks,
-				message.data?.startIndex,
-				context
-			)
+			when (message.data?.playCommand) {
+				PlayCommand.PLAY_LAST -> playbackHelper.retrieveAndQueue(itemIds, context)
+				else -> playbackHelper.retrieveAndPlay(
+					itemIds,
+					false,
+					message.data?.startPositionTicks,
+					message.data?.startIndex,
+					context
+				)
+			}
 		}.onFailure { Timber.w(it, "Failed to start playback") }
 	}
 
