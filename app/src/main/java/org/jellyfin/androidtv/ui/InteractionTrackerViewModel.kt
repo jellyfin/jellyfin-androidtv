@@ -3,9 +3,10 @@ package org.jellyfin.androidtv.ui
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,7 +24,6 @@ class InteractionTrackerViewModel(
 ) : ViewModel() {
 	// Screensaver
 
-	private val timerScope = MainScope()
 	private var timer: Job? = null
 	private var locks = 0
 
@@ -106,7 +106,7 @@ class InteractionTrackerViewModel(
 
 		// Create new timer to show screensaver when enabled
 		if (inAppEnabled && !activityPaused && locks == 0) {
-			timer = timerScope.launch {
+			timer = ProcessLifecycleOwner.get().lifecycleScope.launch {
 				delay(timeout)
 				_screensaverVisible.value = true
 			}
