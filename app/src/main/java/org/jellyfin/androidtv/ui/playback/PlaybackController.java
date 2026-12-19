@@ -160,6 +160,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         mVideoManager = mgr;
         mVideoManager.subscribe(this);
         mVideoManager.setZoom(userPreferences.getValue().get(UserPreferences.Companion.getPlayerZoomMode()));
+        mVideoManager.setVideoAlignment(userPreferences.getValue().get(UserPreferences.Companion.getPlayerVideoAlignment()));
         mFragment = fragment;
         directStreamLiveTv = userPreferences.getValue().get(UserPreferences.Companion.getLiveTvDirectPlayEnabled());
     }
