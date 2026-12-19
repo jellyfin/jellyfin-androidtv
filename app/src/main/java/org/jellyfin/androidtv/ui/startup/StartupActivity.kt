@@ -27,7 +27,11 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.auth.model.AuthenticationStoreUser
+import org.jellyfin.androidtv.auth.repository.Session
 import org.jellyfin.androidtv.auth.repository.SessionRepository
+import org.jellyfin.androidtv.auth.store.AuthenticationPreferences
+import org.jellyfin.androidtv.auth.store.AuthenticationStore
 import org.jellyfin.androidtv.auth.repository.SessionRepositoryState
 import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.data.eventhandling.SocketHandler
@@ -58,6 +62,13 @@ class StartupActivity : FragmentActivity() {
 		const val EXTRA_ITEM_ID = "ItemId"
 		const val EXTRA_ITEM_IS_USER_VIEW = "ItemIsUserView"
 		const val EXTRA_HIDE_SPLASH = "HideSplash"
+
+		/**
+		 * Id of the server [EXTRA_ITEM_ID] belongs to. When it differs from the current session's server, the app
+		 * switches to a stored user on that server first. If that is not possible the item is not opened (it would
+		 * not exist on the current server) and the app opens its home screen instead.
+		 */
+		const val EXTRA_SERVER_ID = "ServerId"
 	}
 
 	private val startupViewModel: StartupViewModel by viewModel()
@@ -68,6 +79,11 @@ class StartupActivity : FragmentActivity() {
 	private val navigationRepository: NavigationRepository by inject()
 	private val workManager: WorkManager by inject()
 	private val socketListener: SocketHandler by inject()
+	private val authenticationStore: AuthenticationStore by inject()
+	private val authenticationPreferences: AuthenticationPreferences by inject()
+
+	private var serverRequestHandled = false
+	private var ignoreRequestedItem = false
 
 	private lateinit var binding: ActivityStartupBinding
 
@@ -113,6 +129,9 @@ class StartupActivity : FragmentActivity() {
 		.map { sessionRepository.currentSession.value }
 		.distinctUntilChanged()
 		.onEach { session ->
+			// A successful switch emits the new session, which runs this again.
+			if (session != null && switchToRequestedServer(session)) return@onEach
+
 			if (session != null) {
 				Timber.i("Found a session in the session repository, waiting for the currentUser in the application class.")
 
@@ -134,8 +153,33 @@ class StartupActivity : FragmentActivity() {
 			}
 		}.launchIn(lifecycleScope)
 
+	/**
+	 * Switch to the server named by [EXTRA_SERVER_ID], once per intent. Returns true when the session changed.
+	 */
+	private suspend fun switchToRequestedServer(session: Session): Boolean {
+		if (serverRequestHandled) return false
+		serverRequestHandled = true
+
+		val serverId = intent.getStringExtra(EXTRA_SERVER_ID)?.toUUIDOrNull() ?: return false
+		if (session.serverId == serverId) return false
+
+		val userId = requestedServerUser(serverId)
+		val switched = userId != null && sessionRepository.switchCurrentSession(serverId, userId)
+		if (!switched) {
+			Timber.w("Could not switch to requested server $serverId, ignoring requested item")
+			ignoreRequestedItem = true
+		}
+		return switched
+	}
+
+	private fun requestedServerUser(serverId: UUID): UUID? = pickSignedInUser(
+		users = authenticationStore.getUsers(serverId).orEmpty(),
+		lastUserId = authenticationPreferences[AuthenticationPreferences.lastUserId].toUUIDOrNull(),
+	)
+
 	private suspend fun openNextActivity() {
 		val itemId = when {
+			ignoreRequestedItem -> null
 			intent.action == Intent.ACTION_VIEW && intent.data != null -> intent.data.toString()
 			else -> intent.getStringExtra(EXTRA_ITEM_ID)
 		}?.toUUIDOrNull()
@@ -216,4 +260,13 @@ class StartupActivity : FragmentActivity() {
 		super.onNewIntent(intent)
 		setIntent(intent)
 	}
+}
+
+/**
+ * The user to open a server with: the last active user if signed in there, else the most recently used signed-in
+ * user. Null when nobody is signed in to the server.
+ */
+internal fun pickSignedInUser(users: Map<UUID, AuthenticationStoreUser>, lastUserId: UUID?): UUID? {
+	val signedIn = users.filterValues { it.accessToken != null }
+	return lastUserId?.takeIf { it in signedIn } ?: signedIn.maxByOrNull { it.value.lastUsed }?.key
 }
