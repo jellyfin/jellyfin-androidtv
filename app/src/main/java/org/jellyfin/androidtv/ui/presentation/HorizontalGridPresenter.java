@@ -249,6 +249,7 @@ public class HorizontalGridPresenter extends Presenter {
         ViewHolder vh = (ViewHolder) viewHolder;
         vh.mItemBridgeAdapter.setAdapter(null);
         vh.getGridView().setAdapter(null);
+        if (mViewHolder == vh) mViewHolder = null;
     }
 
     /**
