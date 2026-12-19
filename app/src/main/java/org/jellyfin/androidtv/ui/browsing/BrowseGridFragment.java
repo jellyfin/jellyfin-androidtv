@@ -231,7 +231,16 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     public void onDestroyView() {
         super.onDestroyView();
 
+        unbindGrid();
         binding = null;
+    }
+
+    private void unbindGrid() {
+        if (mGridViewHolder == null) return;
+
+        mGridView.setOnChildViewHolderSelectedListener(null);
+        mGridPresenter.onUnbindViewHolder(mGridViewHolder);
+        mGridViewHolder = null;
         mGridView = null;
     }
 
@@ -248,6 +257,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
             mGridView.setGravity(Gravity.CENTER_HORIZONTAL);
             mGridView.setPadding(mGridPaddingLeft, mGridPaddingTop, mGridPaddingLeft, mGridPaddingTop); // prevent initial card cutoffs
         }
+        mGridView.setAnimateChildLayout(false);
         mGridView.setHorizontalSpacing(mGridItemSpacingHorizontal);
         mGridView.setVerticalSpacing(mGridItemSpacingVertical);
         mGridView.setFocusable(true);
@@ -602,6 +612,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
 
         if (mImageType != imageType || mPosterSizeSetting != posterSizeSetting || mGridDirection != gridDirection || mDirty) {
             determiningPosterSize = true;
+            unbindGrid();
 
             mImageType = imageType;
             mPosterSizeSetting = posterSizeSetting;
