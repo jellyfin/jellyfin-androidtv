@@ -189,6 +189,11 @@
     <string name="lbl_live">Live</string>
     <string name="lbl_new">Neu</string>
     <string name="lbl_repeat">Wiederholen</string>
+    <string name="lbl_repeat_button_description">Wiederholen-Button im Videoplayer anzeigen</string>
+    <string name="lbl_loop_off">Loop: Aus</string>
+    <string name="lbl_loop_single">Endlos (1)</string>
+    <string name="lbl_loop_season">Staffel-Loop</string>
+    <string name="lbl_loop_series">Serien-Loop</string>
     <string name="lbl_recent_recordings">Kürzliche Aufnahmen</string>
     <string name="lbl_kids">Kinder</string>
     <string name="lbl_sports">Sport</string>

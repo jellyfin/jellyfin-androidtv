@@ -169,6 +169,15 @@ class QueueService internal constructor() : PlayerService(), Queue {
 			}.take(amount)
 
 			RepeatMode.REPEAT_ENTRY_INFINITE -> List(amount) { _entryIndex.value }
+
+			RepeatMode.REPEAT_QUEUE_INFINITE -> {
+				val size = estimatedSize
+				if (size <= 0) emptyList()
+				else {
+					val start = if (_entryIndex.value < 0) 0 else _entryIndex.value
+					List(amount) { offset -> (start + 1 + offset) % size }
+				}
+			}
 		}
 	}
 
