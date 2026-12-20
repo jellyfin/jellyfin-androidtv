@@ -28,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.androidtv.data.repository.ItemRepository
 import org.jellyfin.androidtv.data.repository.UserViewsRepository
 import org.jellyfin.androidtv.integration.provider.ImageProvider
@@ -94,6 +95,7 @@ class LeanbackChannelWorker(
 	}
 
 	private val api by inject<ApiClient>()
+	private val sessionRepository by inject<SessionRepository>()
 	private val userPreferences by inject<UserPreferences>()
 	private val userViewsRepository by inject<UserViewsRepository>()
 	private val imageHelper by inject<ImageHelper>()
@@ -101,17 +103,19 @@ class LeanbackChannelWorker(
 	/**
 	 * Update all channels for the currently authenticated user.
 	 */
-	override suspend fun doWork(): Result = when {
+	override suspend fun doWork(): Result {
 		// Succeed immediatly when not available
-		!isAvailable(context) -> Result.success()
+		if (!isAvailable(context)) return Result.success()
 		// Clear all integration data when disabled
-		!userPreferences[UserPreferences.tvProviderEnabled] -> {
+		if (!userPreferences[UserPreferences.tvProviderEnabled]) {
 			clearChannels()
-			Result.success()
+			return Result.success()
 		}
+		if (!api.isUsable) sessionRepository.restoreSession(destroyOnly = false)
 		// Retry later if no authenticated user is found
-		!api.isUsable -> Result.retry()
-		else -> try {
+		if (!api.isUsable) return Result.retry()
+
+		return try {
 			// Get next up episodes
 			val (resumeItems, nextUpItems) = getNextUpItems()
 			// Get latest media

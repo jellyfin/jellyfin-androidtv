@@ -57,6 +57,8 @@ class SessionRepositoryImpl(
 	private val serverRepository: ServerRepository,
 	private val telemetryPreferences: TelemetryPreferences,
 ) : SessionRepository {
+	@Volatile
+	private var sessionInitialized = false
 	private val currentSessionMutex = Mutex()
 	private val _currentSession = MutableStateFlow<Session?>(null)
 	override val currentSession = _currentSession.asStateFlow()
@@ -65,6 +67,8 @@ class SessionRepositoryImpl(
 
 	override suspend fun restoreSession(destroyOnly: Boolean): Unit = withContext(NonCancellable) {
 		currentSessionMutex.withLock {
+			if (!destroyOnly && sessionInitialized) return@withLock
+
 			Timber.i("Restoring session")
 
 			_state.value = SessionRepositoryState.RESTORING_SESSION
@@ -110,6 +114,11 @@ class SessionRepositoryImpl(
 	}
 
 	override fun destroyCurrentSession() {
+		sessionInitialized = true
+		clearSession()
+	}
+
+	private fun clearSession() {
 		Timber.i("Destroying current session")
 
 		userRepository.setCurrentUser(null)
@@ -148,7 +157,8 @@ class SessionRepositoryImpl(
 				serverRepository.setCurrentServer(server)
 			} catch (err: ApiClientException) {
 				Timber.e(err, "Unable to authenticate: bad response when getting user info")
-				destroyCurrentSession()
+				userApiClient.applySession(null)
+				clearSession()
 				return false
 			}
 
@@ -162,6 +172,7 @@ class SessionRepositoryImpl(
 		}
 		preferencesRepository.onSessionChanged()
 		_currentSession.value = session
+		if (session != null) sessionInitialized = true
 
 		return true
 	}

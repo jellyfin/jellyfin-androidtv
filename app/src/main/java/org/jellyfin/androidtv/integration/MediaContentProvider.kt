@@ -14,6 +14,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.BuildConfig
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.androidtv.data.repository.ItemRepository
 import org.jellyfin.androidtv.integration.provider.ImageProvider
 import org.jellyfin.androidtv.util.ImageHelper
@@ -44,9 +45,10 @@ class MediaContentProvider : ContentProvider(), KoinComponent {
 	}
 
 	private val api by inject<ApiClient>()
+	private val sessionRepository by inject<SessionRepository>()
 	private val imageHelper by inject<ImageHelper>()
 
-	override fun onCreate(): Boolean = api.isUsable
+	override fun onCreate(): Boolean = true
 
 	override fun query(
 		uri: Uri,
@@ -88,7 +90,10 @@ class MediaContentProvider : ContentProvider(), KoinComponent {
 		null
 	}
 
-	private suspend fun getSuggestions(query: String, limit: Int) = withContext(Dispatchers.IO) {
+	private suspend fun getSuggestions(query: String, limit: Int): Cursor? = withContext(Dispatchers.IO) {
+		if (!api.isUsable) sessionRepository.restoreSession(destroyOnly = false)
+		if (!api.isUsable) return@withContext null
+
 		val searchResult = searchItems(query, limit)
 		if (searchResult != null) Timber.d("Query resulted in %d items", searchResult.totalRecordCount)
 
