@@ -20,8 +20,8 @@
     <string name="msg_unable_to_create_recording">Не могу да направим запис</string>
     <string name="msg_set_to_record">Програм постављен за снимање</string>
     <string name="lbl_record">Сними</string>
-    <string name="lbl_record_series">Сними серије</string>
-    <string name="lbl_cancel_series">Откажи серије</string>
+    <string name="lbl_record_series">Сними серију</string>
+    <string name="lbl_cancel_series">Откажи серију</string>
     <string name="lbl_cancel_recording">Откажи снимање</string>
     <string name="lbl_cancel">Откажи</string>
     <string name="lbl_play">Пусти</string>
@@ -84,7 +84,7 @@
     <string name="msg_live_tv_next">Учитај следећих %1$d сати?</string>
     <string name="lbl_load_guide_data">Учитајте податке водича</string>
     <string name="episode_missing_message_2">Ова епизода недостаје у вашој библиотеци. Репродукција ће се зауставити.</string>
-    <string name="episode_missing_message">Ова епизода недостаје у вашој библиотеци. Да ли бисте желели да га прескочите и наставите на следећи\?</string>
+    <string name="episode_missing_message">Ова епизода недостаје у вашој библиотеци. Да ли бисте желели да је прескочите и наставите на следећу?</string>
     <string name="episode_missing">Недостаје епизода</string>
     <string name="no_player_message">Изгледа да немате инсталирану апликацију за видео. Ова опција захтева инсталирање независне апликације за репродукцију видео садржаја.</string>
     <string name="no_player">Нема плејера</string>
@@ -103,9 +103,9 @@
     <string name="pref_device_model">Модел уређаја</string>
     <string name="pref_app_theme">Тема апликације</string>
     <string name="watch_now">Гледај сада</string>
-    <string name="pref_next_up_timeout_title">Трајање тајмера за следеће снимање</string>
+    <string name="pref_next_up_timeout_title">Трајање тајмера за следећу ставку</string>
     <string name="pref_next_up_timeout_summary">Колико треба чекати пре репродукције следеће ставке</string>
-    <string name="pref_about_title">О</string>
+    <string name="pref_about_title">О апликацији</string>
     <string name="pref_theme_emerald">Класично смарагдно</string>
     <string name="pref_theme_dark">Тамно (подразумевано)</string>
     <string name="lbl_my_media">Моји медији</string>
@@ -121,7 +121,7 @@
     <string name="lbl_tv_filter_status">за следећих %1$d сати</string>
     <string name="lbl_new_only">Само нове</string>
     <string name="lbl_new_episodes">Нове епизоде</string>
-    <string name="lbl_news">Нове</string>
+    <string name="lbl_news">Вести</string>
     <string name="lbl_song_title">Назив песме</string>
     <string name="lbl_album_name">Назив албума</string>
     <string name="lbl_next_episode">Следећа епизода</string>
@@ -181,8 +181,8 @@
     <string name="lbl_open_album">Отвори албум</string>
     <string name="lbl_open_artist">Отвори извођача</string>
     <string name="lbl_add_to_queue">Додај у ред чекања</string>
-    <string name="msg_items_added">" ставка је додата"</string>
-    <string name="lbl_playlists">Листа за пуштање</string>
+    <string name="msg_items_added">" ставки је додато"</string>
+    <string name="lbl_playlists">Листе за пуштање</string>
     <string name="sum_enable_cinema_mode">Прикажите увод и прегледе пре филма</string>
     <string name="lbl_enable_cinema_mode">Биоскопски режим</string>
     <string name="lbl_episodes">Епизоде</string>
@@ -192,7 +192,7 @@
     <string name="lbl_artists">Извођачи</string>
     <string name="lbl_albums">Албуми</string>
     <string name="lbl_programs">Програми</string>
-    <string name="lbl_direct_stream_live">Гледање ТВ уживо</string>
+    <string name="lbl_direct_stream_live">Директно стримовање ТВ-а уживо</string>
     <string name="msg_error_live_stream">Грешка при стримовању ТВ-а уживо. Покушаћу поново…</string>
     <string name="pref_live_tv_cat">ТВ уживо</string>
     <string name="lbl_recorded_tv">Снимљен ТВ програм</string>
@@ -323,13 +323,13 @@
     <string name="home_section_none">Ниједан</string>
     <string name="home_section_livetv">Телевизија уживо</string>
     <string name="home_section_next_up">Следеће</string>
-    <string name="home_section_active_recordings">Активини снимци</string>
+    <string name="home_section_active_recordings">Активни снимци</string>
     <string name="home_section_resume_audio">Настави са слушањем</string>
     <string name="home_section_resume">Настави са гледањем</string>
     <string name="home_section_library_small">Моји медији (мали)</string>
     <string name="home_section_library">Моји медији</string>
     <string name="home_section_latest_media">Недавно додати медији</string>
-    <string name="home_sections">Почетна секција</string>
+    <string name="home_sections">Почетне секције</string>
     <string name="home_prefs">Почетна страна</string>
     <string name="license_license">Лиценца</string>
     <string name="license_author">Аутор</string>
@@ -366,8 +366,7 @@
     <string name="help">Помоћ</string>
     <string name="add_user">Додај налог</string>
     <string name="who_is_watching">Ко гледа\?</string>
-    <string name="no_user_warning">Не можемо пронаћи корисника! 
-\nДодајте новог корисника притиском на дугме \"Додај корисника\".</string>
+    <string name="no_user_warning">Не можемо пронаћи корисника! \nДодајте новог корисника притиском на дугме \"Додај налог\".</string>
     <string name="welcome_content">Повежите се са вашим сервером да бисте започели.</string>
     <string name="welcome_title">Добродошли у Jellyfin!</string>
     <string name="saved_servers">Сачувани сервери</string>
@@ -402,11 +401,11 @@
     <string name="color_red">Црвено</string>
     <string name="lbl_subtitle_delay">Кашњење титла</string>
     <string name="color_white">Бело</string>
-    <string name="color_cyan">Љубичасто</string>
+    <string name="color_cyan">Тиркизно</string>
     <string name="lbl_additional_parts">Додатни делови</string>
-    <string name="pref_theme">Теме</string>
+    <string name="pref_theme">Тема</string>
     <string name="pref_libraries_description">Измени како се приказују библиотеке</string>
-    <string name="lbl_home">Поечетни Екран</string>
+    <string name="lbl_home">Почетни екран</string>
     <string name="color_yellow">Жуто</string>
     <string name="lbl_hide_watched_checkmark">Када има преосталих епизода</string>
     <string name="color_pink">Ружичасто</string>
@@ -415,27 +414,27 @@
     <string name="lbl_shuffle_queue">Насумично</string>
     <string name="color_blue">Плаво</string>
     <string name="pref_customization">Прилагођавање</string>
-    <string name="desc_audio_night_mode">Аутоматска јечина излазног звука</string>
-    <string name="pref_home_description">Подеси одељак одгледано</string>
+    <string name="desc_audio_night_mode">Аутоматски уједначава јачину звука</string>
+    <string name="pref_home_description">Подеси приказане одељке</string>
     <string name="pref_login">Улогуј се</string>
     <string name="state_disabled">Искључено</string>
-    <string name="pref_login_description">Сервери,налози,аутоматска пријава</string>
+    <string name="pref_login_description">Сервери, налози, аутоматска пријава</string>
     <string name="color_black">Црно</string>
     <string name="color_green">Зелено</string>
     <string name="pref_accounts">Налози</string>
     <string name="pref_browsing">Претрага</string>
     <string name="sort_accounts_by">Сортирај налоге по</string>
     <string name="pref_behavior">Понашање</string>
-    <string name="pref_customization_description">Теме,почетни екран,ремапирање</string>
+    <string name="pref_customization_description">Тема, почетни екран, промена дугмади</string>
     <string name="lbl_latest_in">Недавно додато у %1$s</string>
     <string name="because_you_watched">Јер сте гледали %1$s</string>
-    <string name="speech_error_no_permission">Није дозвољен микрофон. Молимо Вас, дозволиоте микрофон у подешавањима.</string>
+    <string name="speech_error_no_permission">Није дозвољен микрофон. Молимо Вас, дозволите микрофон у подешавањима.</string>
     <string name="speech_error_unavailable">Препознавање говора није доступно на Вашем уређају.</string>
     <string name="speech_error_unknown">Дошло је до неочекиване грешке током препознавања говора.</string>
     <plurals name="seconds">
-        <item quantity="one">Једна</item>
-        <item quantity="few">Неколико</item>
-        <item quantity="other">Друго</item>
+        <item quantity="one">%1$s секунда</item>
+        <item quantity="few">%1$s секунде</item>
+        <item quantity="other">%1$s секунди</item>
     </plurals>
     <string name="lbl_from_beginning">Пусти од почетка</string>
     <string name="channels">Канали</string>
@@ -464,7 +463,7 @@
     <string name="dca">DTS</string>
     <string name="random">Насумично</string>
     <string name="clear_image_cache">Очисти кеширање слике</string>
-    <string name="rewind">Премотај</string>
+    <string name="rewind">Премотај уназад</string>
     <string name="pref_playback_advanced">Напредна подешавања репродукције</string>
     <string name="pref_screensaver_ageratingrequired_enabled">Приказуј само ставке које су оцењене према узрасту</string>
     <string name="app_notification_update_soon">Ажурирајте сервер са верзије %1$s најмање на %2$s да бисте наставили коришћење апликације после следећег ажурирања.</string>
@@ -475,7 +474,7 @@
     <string name="pref_troubleshooting">Решавање проблема</string>
     <string name="pref_report_device_profile_summary">Отпреми серверу документ о решавању проблема са подацима о могућностима репродукције</string>
     <string name="pref_report_device_profile_success">Документ предат - %1$s</string>
-    <string name="fast_forward">Убрзај</string>
+    <string name="fast_forward">Премотај унапред</string>
     <string name="preference_enable_pgs">Омогући PGS титлове</string>
     <string name="item_delete_confirm_message">Да ли сте сигурни да желите неповратно да обришете ову ставку са сервера?</string>
     <plurals name="movies">
@@ -530,7 +529,7 @@
     <string name="indicator_subtitles_hearing_impaired">SDH</string>
     <string name="pref_crash_reports_enabled">Извештаји о грешкама биће послати последњем серверу који сте користили</string>
     <string name="dolby_atmos">Dolby Atmos</string>
-    <string name="dts_hd">DTS:HD</string>
+    <string name="dts_hd">DTS-HD</string>
     <string name="pref_screensaver_ageratingmax_zero">Сви узрасти</string>
     <string name="pref_screensaver_ageratingmax_entry">Узраст до %1$d година</string>
     <string name="pref_screensaver_ageratingmax_unlimited">Онемогући максимум</string>
@@ -555,22 +554,22 @@
     <plurals name="tracks">
         <item quantity="one">%1$s трака</item>
         <item quantity="few">%1$s траке</item>
-        <item quantity="other">%1$s траке</item>
+        <item quantity="other">%1$s трака</item>
     </plurals>
     <plurals name="episodes">
         <item quantity="one">%1$s епизода</item>
-        <item quantity="few">%1$s епизода</item>
-        <item quantity="other">%1$s епизоде</item>
+        <item quantity="few">%1$s епизоде</item>
+        <item quantity="other">%1$s епизода</item>
     </plurals>
     <plurals name="items">
         <item quantity="one">%1$s ставка</item>
         <item quantity="few">%1$s ставке</item>
-        <item quantity="other">%1$s ставке</item>
+        <item quantity="other">%1$s ставки</item>
     </plurals>
     <plurals name="tv_series">
         <item quantity="one">%1$s серија</item>
         <item quantity="few">%1$s серије</item>
-        <item quantity="other">%1$s серије</item>
+        <item quantity="other">%1$s серија</item>
     </plurals>
     <plurals name="songs">
         <item quantity="one">%1$s песма</item>
@@ -614,7 +613,7 @@
     <string name="font_weight_500">Средње</string>
     <string name="font_weight_600">Полуподебљано</string>
     <string name="font_weight_700">Подебљано</string>
-    <string name="font_weight_800">Врло подебљно</string>
+    <string name="font_weight_800">Врло подебљано</string>
     <string name="font_weight_900">Најподебљније</string>
     <string name="subtitle_preview_text">Титлови ће изгледати овако</string>
     <string name="color_presets">Предефинисане шеме</string>
@@ -632,7 +631,7 @@
     <string name="playback_buffer_large">Велики</string>
     <string name="playback_buffer_extra_large">Врло велики</string>
     <string name="pref_burn_subtitles_when_transcoding">Утисни титлове током транскодовања</string>
-    <string name="pref_burn_subtitles_when_transcoding_description">Увек утисни титлове у видео снимак током транскодовања. Ово ће решити проблем синхронизације титлова, али ће и онемогућити промену њиховог изгледа.</string>
+    <string name="pref_burn_subtitles_when_transcoding_description">Увек утисни титлове у видео снимак током транскодовања. Ово може да реши проблем синхронизације титлова, али ће и онемогућити промену њиховог изгледа.</string>
     <string name="user_avc_level">H.264 (AVC) ниво</string>
     <string name="user_hevc_level">H.265 (HEVC) ниво</string>
     <string name="codec_level_warning">Оставите „аутоматско” ако нисте сигурни да ваш уређај може да подржи неки други ниво.</string>
@@ -673,4 +672,40 @@
     <string name="preference_enable_ass_description">Експериментална могућност, може бити непоуздана</string>
     <string name="pref_software_codecs_enabled">Користи софтверске кодеке</string>
     <string name="pref_software_codecs_enabled_description">Неке имплементације засноване на софтверу могу успорити рад. Онемогућавање ове опције чини транскодовање вероватнијим.</string>
+    <string name="lbl_3d">3Д</string>
+    <string name="lbl_date_show_added">Датум додавања серије</string>
+    <string name="lbl_date_episode_added">Датум додавања епизоде</string>
+    <string name="preference_hdr_overrides">HDR формати</string>
+    <string name="preference_hdr_overrides_summary">Премости HDR могућности које пријављује уређај</string>
+    <string name="hdr_override_auto">Аутоматски (према уређају)</string>
+    <string name="hdr_override_enable">Омогући</string>
+    <string name="hdr_override_disable">Онемогући</string>
+    <string name="hdr10_override">HDR10</string>
+    <string name="hdr10_override_description">Статички HDR метаподаци</string>
+    <string name="hdr10_plus_override">HDR10+</string>
+    <string name="hdr10_plus_override_description">Динамички HDR метаподаци</string>
+    <string name="dovi_profile_5">Dolby Vision профил 5</string>
+    <string name="dovi_profile_5_description">Једнослојни Dolby Vision</string>
+    <string name="dovi_profile_7">Dolby Vision профил 7</string>
+    <string name="dovi_profile_7_description">Двослојни, са слојем за побољшање</string>
+    <string name="dovi_profile_8">Dolby Vision профил 8</string>
+    <string name="dovi_profile_8_description">Једнослојни, са HDR10 као резервом</string>
+    <string name="home_next_up_max_days">Временско ограничење за „Следи“</string>
+    <string name="home_next_up_max_days_disabled">Онемогућено</string>
+    <string name="tv_provider_enabled">Интеграција са почетним екраном Android TV-а</string>
+    <string name="tv_provider_enabled_description">Прикажи Jellyfin канале и препоруке на почетном екрану Android TV-а</string>
+    <plurals name="days">
+        <item quantity="one">%1$s дан</item>
+        <item quantity="few">%1$s дана</item>
+        <item quantity="other">%1$s дана</item>
+    </plurals>
+    <string name="bitstream_eac3">Bitstream Dolby Digital Plus</string>
+    <string name="bitstream_dts">Bitstream Digital Theater System</string>
+    <string name="bitstream_truehd">Bitstream Dolby TrueHD</string>
+    <string name="photo_player">Приказ фотографија</string>
+    <string name="photo_display_duration">Трајање приказа фотографије</string>
+    <string name="photo_display_duration_description">Колико треба чекати пре приказа следеће фотографије</string>
+    <string name="truehd">TrueHD</string>
+    <string name="eac3_atmos">DD+ Atmos</string>
+    <string name="truehd_atmos">TrueHD Atmos</string>
 </resources>
