@@ -44,6 +44,8 @@ import org.jellyfin.androidtv.ui.playback.nextup.NextUpViewModel
 import org.jellyfin.androidtv.ui.playback.segment.MediaSegmentRepository
 import org.jellyfin.androidtv.ui.playback.segment.MediaSegmentRepositoryImpl
 import org.jellyfin.androidtv.ui.playback.stillwatching.StillWatchingViewModel
+import org.jellyfin.androidtv.ui.presentation.HoverPreviewOverlay
+import org.jellyfin.androidtv.ui.presentation.HoverPreviewRepository
 import org.jellyfin.androidtv.ui.player.photo.PhotoPlayerViewModel
 import org.jellyfin.androidtv.ui.search.SearchFragmentDelegate
 import org.jellyfin.androidtv.ui.search.SearchRepository
@@ -138,6 +140,8 @@ val appModule = module {
 
 	// Non API related
 	single { DataRefreshService() }
+	single { HoverPreviewRepository(get()) }
+	single { HoverPreviewOverlay(androidContext()) }
 	single { PlaybackControllerContainer() }
 	single { InteractionTrackerViewModel(get(), get()) }
 

@@ -12,6 +12,7 @@ abstract class BaseRowItem protected constructor(
 	val preferParentThumb: Boolean = false,
 	val selectAction: BaseRowItemSelectAction = BaseRowItemSelectAction.ShowDetails,
 	val baseItem: BaseItemDto? = null,
+	open val hoverPreviewEnabled: Boolean = true,
 ) {
 	open val itemId: UUID? = null
 	open val showCardInfoOverlay: Boolean = false

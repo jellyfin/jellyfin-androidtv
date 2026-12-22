@@ -23,6 +23,7 @@ open class BaseItemDtoBaseRowItem @JvmOverloads constructor(
 	selectAction: BaseRowItemSelectAction = BaseRowItemSelectAction.ShowDetails,
 	val preferSeriesPoster: Boolean = false,
 	private val showParentTitle: Boolean = false,
+	hoverPreviewEnabled: Boolean = true,
 ) : BaseRowItem(
 	baseRowType = when (item.type) {
 		BaseItemKind.TV_CHANNEL,
@@ -39,6 +40,7 @@ open class BaseItemDtoBaseRowItem @JvmOverloads constructor(
 	preferParentThumb = preferParentThumb,
 	selectAction = selectAction,
 	baseItem = item,
+	hoverPreviewEnabled = hoverPreviewEnabled,
 ) {
 	override val showCardInfoOverlay
 		get() = when (baseItem?.type) {

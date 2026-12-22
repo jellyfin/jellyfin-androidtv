@@ -84,7 +84,8 @@ fun ItemRowAdapter.retrieveResumeItems(api: ApiClient, query: GetResumeItemsRequ
 					BaseItemDtoBaseRowItem(
 						item,
 						preferParentThumb,
-						isStaticHeight
+						isStaticHeight,
+						hoverPreviewEnabled = false,
 					)
 				}
 			)
@@ -129,7 +130,8 @@ fun ItemRowAdapter.retrieveNextUpItems(api: ApiClient, query: GetNextUpRequest) 
 						BaseItemDtoBaseRowItem(
 							item,
 							preferParentThumb,
-							false
+							false,
+							hoverPreviewEnabled = false,
 						)
 					}
 				)
@@ -142,7 +144,8 @@ fun ItemRowAdapter.retrieveNextUpItems(api: ApiClient, query: GetNextUpRequest) 
 						BaseItemDtoBaseRowItem(
 							item,
 							preferParentThumb,
-							isStaticHeight
+							isStaticHeight,
+							hoverPreviewEnabled = false,
 						)
 					}
 				)
@@ -721,7 +724,8 @@ fun ItemRowAdapter.refreshItem(
 						preferParentThumb = currentBaseRowItem.preferParentThumb,
 						staticHeight = currentBaseRowItem.staticHeight,
 						selectAction = currentBaseRowItem.selectAction,
-						preferSeriesPoster = currentBaseRowItem.preferSeriesPoster
+						preferSeriesPoster = currentBaseRowItem.preferSeriesPoster,
+						hoverPreviewEnabled = currentBaseRowItem.hoverPreviewEnabled,
 					)
 				)
 			},

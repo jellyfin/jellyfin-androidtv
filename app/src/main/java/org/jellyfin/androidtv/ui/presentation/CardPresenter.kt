@@ -1,6 +1,8 @@
 package org.jellyfin.androidtv.ui.presentation
 
+import android.graphics.Rect
 import android.view.KeyEvent
+import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.compose.foundation.Image
@@ -94,18 +96,23 @@ class CardPresenter(
 		viewHolder.unbind()
 	}
 
-	private inner class CardViewHolder(composeView: ComposeView) : ViewHolder(composeView) {
+	private inner class CardViewHolder(private val composeView: ComposeView) : ViewHolder(composeView) {
 		private val _item = MutableStateFlow<BaseRowItem?>(null)
 		private val _focused = MutableStateFlow(false)
+		private val _attached = MutableStateFlow(false)
+		private val visibleRect = Rect()
 
 		init {
 			composeView.setContent {
 				val item by _item.collectAsState()
 				val focused by _focused.collectAsState()
+				val attached by _attached.collectAsState()
 
 				CardViewHolderContent(
 					item = item,
 					focused = focused,
+					attached = attached,
+					anchorView = composeView,
 					showInfo = showInfo,
 					imageType = imageType,
 					staticHeight = staticHeight,
@@ -115,11 +122,33 @@ class CardPresenter(
 
 			_focused.value = view.isFocused
 			composeView.onFocusChangeListener = { _, focused -> _focused.value = focused }
+
+			composeView.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+				override fun onViewAttachedToWindow(v: View) = updateAttached()
+				override fun onViewDetachedFromWindow(v: View) = updateAttached()
+			})
+			composeView.viewTreeObserver.addOnScrollChangedListener { updateAttached() }
+			composeView.viewTreeObserver.addOnGlobalLayoutListener { updateAttached() }
+			composeView.viewTreeObserver.addOnPreDrawListener {
+				updateAttached()
+				true
+			}
+			composeView.viewTreeObserver.addOnWindowFocusChangeListener { updateAttached() }
+		}
+
+		private fun updateAttached() {
+			val attached = composeView.isAttachedToWindow &&
+				composeView.windowVisibility == View.VISIBLE &&
+				composeView.hasWindowFocus() &&
+				composeView.getGlobalVisibleRect(visibleRect) &&
+				!visibleRect.isEmpty
+			if (_attached.value != attached) _attached.value = attached
 		}
 
 		fun bind(item: BaseRowItem) {
 			_item.value = item
 			_focused.value = view.isFocused
+			updateAttached()
 		}
 
 		fun unbind() {
@@ -281,6 +310,8 @@ private fun BaseRowItem.getDisplayConfig(imageType: ImageType, uniformAspect: Bo
 private fun CardViewHolderContent(
 	item: BaseRowItem?,
 	focused: Boolean,
+	attached: Boolean,
+	anchorView: View,
 	showInfo: Boolean,
 	imageType: ImageType,
 	staticHeight: Int,
@@ -293,6 +324,21 @@ private fun CardViewHolderContent(
 	val subtitle = remember(item, context) { item?.getSubText(context) }
 	val displayConfig = remember(item, imageType, uniformAspect) { item?.getDisplayConfig(imageType, uniformAspect) }
 	if (item == null || displayConfig == null) return
+
+	val previewUrl = rememberHoverPreviewUrl(
+		itemId = item.baseItem?.id,
+		itemType = item.baseItem?.type,
+		fallbackItemId = item.baseItem?.seriesId,
+		enabled = item.hoverPreviewEnabled,
+		focused = focused,
+		attached = attached,
+	)
+	if (previewUrl != null) {
+		HoverPreviewVideo(
+			url = previewUrl,
+			anchorView = anchorView,
+		)
+	}
 
 	val image = displayConfig.image
 	val aspectRatio = displayConfig.aspectRatio.takeIf { it >= 0.1f }
