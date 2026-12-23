@@ -1,44 +1,42 @@
 package org.jellyfin.playback.core.queue.order
 
-import kotlin.math.min
-
 internal class ShuffleOrderIndexProvider : OrderIndexProvider {
 	private val nextIndices = mutableListOf<Int>()
 
+	@Synchronized
 	override fun reset() = nextIndices.clear()
 
+	@Synchronized
 	override fun provideIndices(
 		amount: Int,
 		size: Int,
 		playedIndices: Collection<Int>,
 		currentIndex: Int,
 	): Collection<Int> {
-		val remainingItemsSize = size - playedIndices.size
-		return if (remainingItemsSize <= 0) {
-			emptyList()
-		} else {
-			val remainingIndices = (0..size).filterNot {
-				it in playedIndices || it in nextIndices
-			}
+		if (amount <= 0) return emptyList()
 
-			List(min(amount, remainingItemsSize)) { i ->
-				if (i < nextIndices.lastIndex) {
-					nextIndices[i]
-				} else {
-					val index = remainingIndices.random()
-					nextIndices.add(index)
-					index
-				}
-			}
+		// Warning: playedIndices may be mutated while we run. Only do searches which are thread-safe.
+		val candidates = (0 until size).filter { it != currentIndex && it !in playedIndices }.toMutableSet()
+
+		nextIndices.retainAll(candidates)
+
+		if (nextIndices.size < amount) {
+			candidates.removeAll(nextIndices)
+			val additionalRequired = amount - nextIndices.size
+			nextIndices.addAll(candidates.shuffled().take(additionalRequired))
 		}
+
+		return nextIndices.take(amount)
 	}
 
+	@Synchronized
 	override fun notifyRemoved(index: Int) {
 		nextIndices.removeAll { it == index }
 		nextIndices.replaceAll { if (it > index) it - 1 else it }
 	}
 
+	@Synchronized
 	override fun useNextIndex() {
-		nextIndices.removeAt(0)
+		nextIndices.removeFirstOrNull()
 	}
 }
