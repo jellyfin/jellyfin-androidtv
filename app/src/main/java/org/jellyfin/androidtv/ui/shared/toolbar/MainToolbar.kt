@@ -27,6 +27,7 @@ import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.androidtv.data.repository.UserViewsRepository
 import org.jellyfin.androidtv.ui.itemhandling.ItemLauncherHelper
 import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.CollectionType
 import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.ui.NowPlayingComposable
 import org.jellyfin.androidtv.ui.base.Icon
@@ -163,7 +164,18 @@ private fun MainToolbar(
 					// card did before (ItemLauncherHelper.launchUserView).
 					for (libraryView in libraryViews) {
 						Button(
-							onClick = { ItemLauncherHelper.launchUserView(context, libraryView) },
+							onClick = {
+								if (libraryView.id != activeLibraryViewId) {
+									// The Movies library opens as the full A-Z grid
+									// ("big list") instead of the smart screen. Other
+									// libraries keep their usual launch behaviour.
+									if (libraryView.collectionType == CollectionType.MOVIES) {
+										navigationRepository.navigate(Destinations.libraryBrowser(libraryView))
+									} else {
+										ItemLauncherHelper.launchUserView(context, libraryView)
+									}
+								}
+							},
 							colors = if (libraryView.id == activeLibraryViewId) activeButtonColors else ButtonDefaults.colors(),
 							content = { Text(libraryView.name.orEmpty()) }
 						)
