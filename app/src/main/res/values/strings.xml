@@ -368,8 +368,6 @@
     <string name="lbl_hide_watched_checkmark">When there are episodes remaining</string>
     <string name="lbl_use_series_thumbnails">Prefer series thumbnails</string>
     <string name="lbl_use_series_thumbnails_description">Use series thumbnails when displaying episodes</string>
-    <string name="lbl_trailer_previews">Play trailers on home screen</string>
-    <string name="lbl_trailer_previews_description">Play a muted trailer preview in the hero when an item stays focused</string>
     <string name="auto_sign_in">Automatic sign in</string>
     <string name="user_picker_disable_title">Disable</string>
     <string name="user_picker_disable_summary">Always show the sign in screen</string>

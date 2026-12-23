@@ -217,11 +217,6 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var seriesThumbnailsEnabled = booleanPreference("pref_enable_series_thumbnails", true)
 
 		/**
-		 * Play trailer previews in the home screen hero for the focused item
-		 */
-		var trailerPreviewsEnabled = booleanPreference("pref_trailer_previews_enabled", false)
-
-		/**
 		 * Maximum days since last watch to show an item in next up.
 		 * Set to 0 to disable (no cutoff).
 		 */
