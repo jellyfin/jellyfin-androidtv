@@ -33,6 +33,7 @@ import org.jellyfin.androidtv.auth.repository.ServerRepository
 import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.androidtv.data.repository.NotificationsRepository
 import org.jellyfin.androidtv.data.service.BackgroundService
+import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.shared.toolbar.MainToolbar
 import org.jellyfin.androidtv.ui.shared.toolbar.MainToolbarActiveButton
 import org.koin.android.ext.android.inject
@@ -42,6 +43,7 @@ class HomeFragment : Fragment() {
 	private val serverRepository by inject<ServerRepository>()
 	private val notificationRepository by inject<NotificationsRepository>()
 	private val backgroundService by inject<BackgroundService>()
+	private val userPreferences by inject<UserPreferences>()
 
 	override fun onCreateView(
 		inflater: LayoutInflater,
@@ -57,7 +59,7 @@ class HomeFragment : Fragment() {
 			// Hero presenting the item focused in the rows below. Display-only:
 			// it is not focusable and does not affect the focus handling below.
 			val heroItem by backgroundService.currentItem.collectAsState()
-			HomeHero(item = heroItem)
+			HomeHero(item = heroItem, trailerPreviewsEnabled = userPreferences[UserPreferences.trailerPreviewsEnabled])
 
 			// Deliberate breathing room between the hero and the first row,
 			// whose header renders at the top of the rows fragment below.

@@ -86,6 +86,18 @@ fun SettingsCustomizationScreen() {
 		}
 
 		item {
+			var trailerPreviewsEnabled by rememberPreference(userPreferences, UserPreferences.trailerPreviewsEnabled)
+
+			ListButton(
+				headingContent = { Text(stringResource(R.string.lbl_trailer_previews)) },
+				captionContent = { Text(stringResource(R.string.lbl_trailer_previews_description)) },
+				trailingContent = { Checkbox(checked = trailerPreviewsEnabled) },
+				onClick = { trailerPreviewsEnabled = !trailerPreviewsEnabled },
+				modifier = Modifier.focusKey("trailer_previews_enabled")
+			)
+		}
+
+		item {
 			var seriesThumbnailsEnabled by rememberPreference(userPreferences, UserPreferences.seriesThumbnailsEnabled)
 
 			ListButton(
