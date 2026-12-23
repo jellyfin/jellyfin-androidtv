@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Transparent 14dp gap used between the pill action buttons in the
+<!-- Transparent 10dp gap used between the pill action buttons in the
      details button row (the row previously had no spacing at all, so the
      pills touched and the focused button overlapped its neighbours). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <size android:width="14dp" android:height="1dp" />
+    <size android:width="10dp" android:height="1dp" />
     <solid android:color="@android:color/transparent" />
 </shape>
