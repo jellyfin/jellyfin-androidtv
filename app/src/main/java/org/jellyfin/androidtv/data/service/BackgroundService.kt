@@ -56,6 +56,17 @@ class BackgroundService(
 	val blurBackground get() = _blurBackground.asStateFlow()
 	val enabled get() = _enabled.asStateFlow()
 
+	// Item currently focused in a browsing row, published for UI that presents the
+	// focused item (e.g. the home screen hero). This is intentionally independent
+	// of the backdrop loading above: the focused item stays available when
+	// backdrops are disabled via the backdrop behavior preference.
+	private var _currentItem = MutableStateFlow<BaseItemDto?>(null)
+	val currentItem get() = _currentItem.asStateFlow()
+
+	fun setCurrentItem(baseItem: BaseItemDto?) {
+		_currentItem.value = baseItem
+	}
+
 	/**
 	 * Use all available backdrops from [baseItem] as background.
 	 */

@@ -276,6 +276,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				currentItem = null
 				//fill in default background
 				backgroundService.clearBackgrounds()
+				backgroundService.setCurrentItem(null)
 			} else {
 				currentItem = item
 				currentRow = row as ListRow
@@ -283,6 +284,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				val itemRowAdapter = row.adapter as? ItemRowAdapter
 				itemRowAdapter?.loadMoreItemsIfNeeded(itemRowAdapter.indexOf(item))
 
+				backgroundService.setCurrentItem(item.baseItem)
 				backgroundService.setBackground(item.baseItem)
 			}
 		}
