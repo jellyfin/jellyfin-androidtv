@@ -63,7 +63,7 @@ class TextUnderButton @JvmOverloads constructor(
 
 	override fun onFocusChanged(hasFocus: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
 		super.onFocusChanged(hasFocus, direction, previouslyFocusedRect)
-		val scale = if (hasFocus) 1.06f else 1f
+		val scale = if (hasFocus) 1.03f else 1f
 		animate().scaleX(scale).scaleY(scale).setDuration(150).start()
 	}
 
