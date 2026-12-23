@@ -38,7 +38,7 @@ fun ItemCard(
 				scaleY = scale
 			}
 			.then(
-				if (focused) Modifier.border(3.dp, Color.White, shape)
+				if (focused) Modifier.border(2.dp, Color.White, shape)
 				else Modifier
 			)
 			.clip(shape)
