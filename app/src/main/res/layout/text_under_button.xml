@@ -1,19 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Modernized action button: a horizontal pill with the icon and label
+     side by side (previously a grey box with the label underneath). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
+    android:background="@drawable/button_pill_back"
     android:duplicateParentState="true"
-    android:layoutDirection="ltr">
+    android:gravity="center_vertical"
+    android:layoutDirection="ltr"
+    android:minHeight="44dp"
+    android:orientation="horizontal"
+    android:paddingStart="14dp"
+    android:paddingTop="9dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="9dp">
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/imageButton"
-        style="@style/Button.Default"
-        android:layout_width="70dp"
-        android:layout_height="40dp"
-        android:layout_alignParentTop="true"
-        android:layout_centerHorizontal="true"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
         android:clickable="false"
         android:duplicateParentState="true"
         app:tint="@drawable/button_icon_tint"
@@ -23,16 +30,15 @@
 
     <TextView
         android:id="@+id/label"
-        android:layout_width="85dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_below="@+id/imageButton"
-        android:layout_centerHorizontal="true"
-        android:layout_marginTop="2dp"
-        android:alpha=".7"
-        android:gravity="center"
+        android:layout_marginStart="6dp"
+        android:duplicateParentState="true"
+        android:ellipsize="end"
+        android:gravity="center_vertical"
         android:maxLines="2"
-        android:paddingStart="5dp"
-        android:paddingEnd="5dp"
-        android:textSize="12sp"
+        android:maxWidth="150dp"
+        android:textColor="@drawable/button_default_text"
+        android:textSize="13sp"
         tools:text="TextView" />
-</RelativeLayout>
+</LinearLayout>

@@ -1083,6 +1083,11 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         boolean resumeButtonVisible = (isSeries && isStarted && !isFinished) || (JavaCompat.getCanResume(mBaseItem));
         mResumeButton.setVisibility(resumeButtonVisible ? View.VISIBLE : View.GONE);
 
+        // The visible primary action gets the prominent pill treatment: Resume
+        // when it is shown, Play otherwise
+        mResumeButton.setPrimary(resumeButtonVisible);
+        if (playButton != null) playButton.setPrimary(!resumeButtonVisible);
+
         if (resumeButtonVisible) {
             mResumeButton.requestFocus();
         } else {

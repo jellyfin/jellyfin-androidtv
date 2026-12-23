@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark foreground (text/icon) for the primary pill button. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#1A1A1A" android:state_enabled="true" android:state_focused="false" />
+    <item android:color="#8C1A1A1A" android:state_enabled="false" />
+    <item android:color="#000000" android:state_enabled="true" android:state_focused="true" />
+</selector>
