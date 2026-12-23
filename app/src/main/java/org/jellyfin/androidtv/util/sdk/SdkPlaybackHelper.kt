@@ -291,15 +291,19 @@ class SdkPlaybackHelper(
 				userPreferences[UserPreferences.resumeSubtractDuration].toIntOrNull()?.seconds
 					?: Duration.ZERO
 
+			val ids = itemIds.drop(index?.coerceAtLeast(0) ?: 0).take(ITEM_QUERY_LIMIT)
+			if (ids.isEmpty()) return@launch
+
 			val items = withContext(Dispatchers.IO) {
 				val response by api.itemsApi.getItems(
-					ids = itemIds,
+					ids = ids,
 					fields = ItemRepository.itemFields,
+					limit = ITEM_QUERY_LIMIT,
 				)
 				response.items
 			}
 
-			val pos = position?.ticks ?: items[0].userData?.playbackPositionTicks?.ticks?.minus(
+			val pos = position?.ticks ?: items.firstOrNull()?.userData?.playbackPositionTicks?.ticks?.minus(
 				resumeSubtractDuration
 			) ?: Duration.ZERO
 
@@ -308,7 +312,7 @@ class SdkPlaybackHelper(
 				items,
 				pos.inWholeMilliseconds.toInt(),
 				playbackControllerContainer.playbackController?.hasFragment() == true,
-				index ?: 0,
+				0,
 				shuffle,
 			)
 		}
