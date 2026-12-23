@@ -308,6 +308,7 @@ private fun CardViewHolderContent(
 
 	val card = @Composable {
 		ItemCard(
+			focused = focused,
 			image = {
 				if (image != null) {
 					val api = koinInject<ApiClient>()
@@ -397,7 +398,10 @@ private fun CardViewHolderContent(
 					)
 				}
 			},
-			subtitle = subtitle?.let { text ->
+			// Poster-style rows get a cleaner look: the subtitle is dropped because
+			// the home hero (or the details screen) carries that information. Rows
+			// that force the preview layout (episodes, programs, timers) keep it.
+			subtitle = subtitle?.takeIf { displayConfig.overrideShowInfo == true }?.let { text ->
 				{
 					Text(
 						text = text,
