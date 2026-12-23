@@ -1,5 +1,7 @@
 package org.jellyfin.androidtv.ui.itemdetail;
 
+import org.jellyfin.androidtv.ui.shared.toolbar.LegacyToolbar;
+
 import static org.koin.java.KoinJavaComponent.inject;
 
 import android.os.Bundle;
@@ -98,6 +100,10 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         FragmentItemListBinding binding = FragmentItemListBinding.inflate(getLayoutInflater(), container, false);
+
+        // Main toolbar (with library navigation); legacy clock hidden (toolbar has one)
+        LegacyToolbar.attach(binding.toolbar, null);
+        binding.fdClock.setVisibility(View.INVISIBLE);
 
         BUTTON_SIZE = Utils.convertDpToPixel(requireContext(), 35);
 

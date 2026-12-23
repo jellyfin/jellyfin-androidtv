@@ -14,12 +14,18 @@
         android:layout_marginTop="4dp"
         android:layout_marginBottom="0dp" />
 
-    <TextView
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true" />
+
+        <TextView
         android:id="@+id/title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_alignParentStart="true"
-        android:layout_alignParentTop="true"
+        android:layout_below="@id/toolbar"
         android:layout_marginStart="50sp"
         android:layout_marginTop="20sp"
         android:layout_marginEnd="10sp"

@@ -1,5 +1,7 @@
 package org.jellyfin.androidtv.ui.browsing;
 
+import org.jellyfin.androidtv.ui.shared.toolbar.LegacyToolbar;
+
 import static org.koin.java.KoinJavaComponent.inject;
 
 import android.os.Bundle;
@@ -138,6 +140,19 @@ public class EnhancedBrowseFragment extends Fragment implements RowLoader, View.
         }
 
         mRowsFragment.setAdapter(mRowsAdapter);
+
+        // Main toolbar (with library navigation) above the screen title. The
+        // legacy clock is hidden because the toolbar already shows one.
+        java.util.UUID toolbarActiveView = null;
+        try {
+            if (getArguments() != null && getArguments().containsKey(Extras.Folder)) {
+                BaseItemDto folder = Json.Default.decodeFromString(BaseItemDto.Companion.serializer(), getArguments().getString(Extras.Folder));
+                if (folder != null) toolbarActiveView = folder.getId();
+            }
+        } catch (Exception ignored) {
+        }
+        LegacyToolbar.attach(binding.toolbar, toolbarActiveView);
+        binding.clock.setVisibility(View.INVISIBLE);
 
         return binding.getRoot();
     }

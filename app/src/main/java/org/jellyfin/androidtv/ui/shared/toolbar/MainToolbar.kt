@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flowOf
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.androidtv.data.repository.UserViewsRepository
@@ -49,6 +48,7 @@ import org.jellyfin.androidtv.util.apiclient.primaryImage
 import org.jellyfin.sdk.api.client.ApiClient
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinActivityViewModel
+import java.util.UUID
 
 enum class MainToolbarActiveButton {
 	User,
@@ -61,7 +61,7 @@ enum class MainToolbarActiveButton {
 @Composable
 fun MainToolbar(
 	activeButton: MainToolbarActiveButton = MainToolbarActiveButton.None,
-	showLibraryButtons: Boolean = false,
+	activeLibraryViewId: UUID? = null,
 ) {
 	val userRepository = koinInject<UserRepository>()
 	val userViewsRepository = koinInject<UserViewsRepository>()
@@ -71,15 +71,14 @@ fun MainToolbar(
 	val currentUser by remember { userRepository.currentUser.filterNotNull() }.collectAsState(null)
 	val userImage = remember(currentUser) { currentUser?.primaryImage?.getUrl(api) }
 
-	// Library views shown as toolbar navigation. Only loaded on the home
-	// screen (showLibraryButtons) so other screens keep the plain toolbar.
-	val libraryViews by remember(showLibraryButtons) {
-		if (showLibraryButtons) userViewsRepository.views else flowOf(emptyList())
-	}.collectAsState(emptyList())
+	// Library views shown as toolbar navigation on every screen using the
+	// toolbar, so the same navigation is available everywhere.
+	val libraryViews by remember { userViewsRepository.views }.collectAsState(emptyList())
 
 	MainToolbar(
 		userImage = userImage,
 		activeButton = activeButton,
+		activeLibraryViewId = activeLibraryViewId,
 		libraryViews = libraryViews,
 	)
 }
@@ -88,6 +87,7 @@ fun MainToolbar(
 private fun MainToolbar(
 	userImage: String? = null,
 	activeButton: MainToolbarActiveButton,
+	activeLibraryViewId: UUID? = null,
 	libraryViews: Collection<BaseItemDto> = emptyList(),
 ) {
 	val context = LocalContext.current
@@ -164,6 +164,7 @@ private fun MainToolbar(
 					for (libraryView in libraryViews) {
 						Button(
 							onClick = { ItemLauncherHelper.launchUserView(context, libraryView) },
+							colors = if (libraryView.id == activeLibraryViewId) activeButtonColors else ButtonDefaults.colors(),
 							content = { Text(libraryView.name.orEmpty()) }
 						)
 					}

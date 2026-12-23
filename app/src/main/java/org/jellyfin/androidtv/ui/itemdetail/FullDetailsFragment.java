@@ -1,5 +1,7 @@
 package org.jellyfin.androidtv.ui.itemdetail;
 
+import org.jellyfin.androidtv.ui.shared.toolbar.LegacyToolbar;
+
 import static org.koin.java.KoinJavaComponent.inject;
 
 import android.app.AlertDialog;
@@ -155,6 +157,11 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         FragmentFullDetailsBinding binding = FragmentFullDetailsBinding.inflate(getLayoutInflater(), container, false);
+
+        // Main toolbar (with library navigation) at the top of the details
+        // screen; legacy clock hidden because the toolbar already shows one
+        LegacyToolbar.attach(binding.toolbar, null);
+        binding.fdClock.setVisibility(View.INVISIBLE);
 
         BUTTON_SIZE = Utils.convertDpToPixel(requireContext(), 40);
 

@@ -1,5 +1,7 @@
 package org.jellyfin.androidtv.ui.browsing;
 
+import org.jellyfin.androidtv.ui.shared.toolbar.LegacyToolbar;
+
 import static org.koin.java.KoinJavaComponent.inject;
 
 import android.os.Bundle;
@@ -187,6 +189,9 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        // Main toolbar (with library navigation); legacy clock hidden (toolbar has one)
+        LegacyToolbar.attach(binding.toolbar, mFolder != null ? mFolder.getId() : null);
+        binding.clock.setVisibility(View.INVISIBLE);
 
         binding.title.setText(mainTitle);
         if (libraryPreferences != null) {
