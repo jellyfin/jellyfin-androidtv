@@ -187,9 +187,9 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:divider="@drawable/blank10x10"
+            android:divider="@drawable/button_row_divider"
             android:orientation="horizontal"
-            android:showDividers="none"
+            android:showDividers="middle"
             app:layout_constraintEnd_toEndOf="@id/guide_right_end"
             app:layout_constraintStart_toStartOf="@id/guide_main_start"
             app:layout_constraintTop_toBottomOf="@id/details_content_bottom" />
