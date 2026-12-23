@@ -87,6 +87,17 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 	private val notificationsRow by lazy { NotificationsHomeFragmentRow(lifecycleScope, notificationsRepository) }
 	private val nowPlaying by lazy { HomeFragmentNowPlayingRow(lifecycleScope, playbackManager, mediaManager) }
 
+	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+		super.onViewCreated(view, savedInstanceState)
+
+		// Leanback aligns a selected row by its item grid, which leaves the
+		// row header mostly above the top of this fragment (it rendered
+		// clipped against the hero). A larger alignment offset moves the
+		// aligned item grid down by the header height so the first row's
+		// header renders fully below the hero.
+		setAlignment((28 * resources.displayMetrics.density).toInt())
+	}
+
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 

@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.rememberAsyncImagePainter
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
-import org.jellyfin.androidtv.ui.composable.modifier.overscan
 import org.jellyfin.androidtv.util.TimeUtils
 import org.jellyfin.androidtv.util.apiclient.JellyfinImage
 import org.jellyfin.androidtv.util.apiclient.JellyfinImageSource
@@ -61,7 +60,7 @@ fun HomeHero(
 	Box(
 		modifier = modifier
 			.fillMaxWidth()
-			.height(248.dp),
+			.height(196.dp),
 	) {
 		if (item == null) return@Box
 
@@ -82,9 +81,10 @@ fun HomeHero(
 				)
 				.background(
 					Brush.verticalGradient(
-						colors = listOf(
-							Color.Transparent,
-							Color.Black.copy(alpha = 0.45f),
+						colorStops = arrayOf(
+							0f to Color.Transparent,
+							0.7f to Color.Black.copy(alpha = 0.45f),
+							1f to Color.Black.copy(alpha = 0.15f),
 						),
 					),
 				),
@@ -95,8 +95,7 @@ fun HomeHero(
 		Column(
 			modifier = Modifier
 				.align(Alignment.BottomStart)
-				.overscan()
-				.padding(bottom = Tokens.Space.spaceSm)
+				.padding(start = 48.dp, bottom = Tokens.Space.spaceMd)
 				.widthIn(max = 560.dp),
 			verticalArrangement = Arrangement.spacedBy(Tokens.Space.spaceSm),
 		) {
@@ -200,7 +199,7 @@ private fun HeroTitle(item: BaseItemDto) {
 			contentDescription = item.name,
 			contentScale = ContentScale.Fit,
 			modifier = Modifier
-				.height(72.dp)
+				.height(64.dp)
 				.widthIn(max = 420.dp),
 		)
 	} else {
