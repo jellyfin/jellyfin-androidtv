@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -13,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -21,9 +25,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.rememberAsyncImagePainter
+import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.composable.modifier.overscan
 import org.jellyfin.androidtv.util.TimeUtils
+import org.jellyfin.androidtv.util.apiclient.JellyfinImage
+import org.jellyfin.androidtv.util.apiclient.JellyfinImageSource
 import org.jellyfin.androidtv.util.apiclient.getUrl
 import org.jellyfin.androidtv.util.apiclient.itemImages
 import org.jellyfin.androidtv.util.apiclient.parentImages
@@ -40,7 +47,8 @@ import java.util.Locale
  * Hero area at the top of the home screen presenting the currently focused item,
  * in the style of a modern streaming service: logo (or large title), a meta line
  * and a short overview over a gradient scrim on top of the backdrop that
- * [org.jellyfin.androidtv.data.service.BackgroundService] already provides.
+ * [org.jellyfin.androidtv.data.service.BackgroundService] already provides, plus
+ * a large poster of the item on the right side, in front of the backdrop.
  *
  * This composable is purely presentational: it is not focusable and does not
  * participate in the focus handling between the toolbar and the rows.
@@ -82,12 +90,14 @@ fun HomeHero(
 				),
 		)
 
+		// Text is constrained to the left portion of the hero so it can never
+		// run underneath the poster on the right.
 		Column(
 			modifier = Modifier
 				.align(Alignment.BottomStart)
 				.overscan()
 				.padding(bottom = Tokens.Space.spaceSm)
-				.widthIn(max = 640.dp),
+				.widthIn(max = 560.dp),
 			verticalArrangement = Arrangement.spacedBy(Tokens.Space.spaceSm),
 		) {
 			HeroTitle(item)
@@ -116,7 +126,65 @@ fun HomeHero(
 				)
 			}
 		}
+
+		HeroPoster(
+			item = item,
+			modifier = Modifier
+				.align(Alignment.CenterEnd)
+				.padding(end = 48.dp, top = Tokens.Space.spaceSm, bottom = Tokens.Space.spaceSm),
+		)
 	}
+}
+
+/**
+ * Large poster for the hero, shown on the right side in front of the backdrop.
+ * Uses the item's primary (poster) image, falling back to the parent/series
+ * poster and finally to a thumbnail cropped into the poster frame. When the
+ * item has no suitable image the hero stays text-only.
+ */
+@Composable
+private fun HeroPoster(
+	item: BaseItemDto,
+	modifier: Modifier = Modifier,
+) {
+	val api = koinInject<ApiClient>()
+	val poster = remember(item) { item.heroPosterImage() } ?: return
+
+	Image(
+		painter = rememberAsyncImagePainter(poster.getUrl(api, maxHeight = 512)),
+		contentDescription = item.name,
+		contentScale = ContentScale.Crop,
+		modifier = modifier
+			.fillMaxHeight()
+			.aspectRatio(2f / 3f)
+			.shadow(elevation = 16.dp, shape = JellyfinTheme.shapes.large)
+			.clip(JellyfinTheme.shapes.large),
+	)
+}
+
+private fun BaseItemDto.heroPosterImage(): JellyfinImage? {
+	// The item's own poster, or the parent (season/series) poster
+	val primary = itemImages[ImageType.PRIMARY] ?: parentImages[ImageType.PRIMARY]
+	if (primary != null) return primary
+
+	// Series poster for episodes without a parent primary image
+	val seriesPoster = seriesPrimaryImageTag?.let { tag ->
+		seriesId?.let { series ->
+			JellyfinImage(
+				item = series,
+				source = JellyfinImageSource.SERIES,
+				type = ImageType.PRIMARY,
+				tag = tag,
+				blurHash = imageBlurHashes?.get(ImageType.PRIMARY)?.get(tag),
+				aspectRatio = null,
+				index = null,
+			)
+		}
+	}
+	if (seriesPoster != null) return seriesPoster
+
+	// Fall back to a wide thumbnail, cropped into the poster frame by the caller
+	return itemImages[ImageType.THUMB] ?: parentImages[ImageType.THUMB]
 }
 
 @Composable
