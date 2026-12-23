@@ -214,7 +214,17 @@ private fun BaseRowItem.getDisplayConfig(imageType: ImageType, uniformAspect: Bo
 				iconRes = R.drawable.ic_clapperboard,
 			)
 
-			else -> base
+			else -> when (imageType) {
+				// Poster rows must be uniform: kinds without an explicit aspect
+				// above used to fall back to the per-item primary image aspect,
+				// which made neighbouring posters different widths. Force the
+				// standard 2:3 poster aspect for everything poster-shaped.
+				ImageType.POSTER -> base.copy(
+					aspectRatio = ImageHelper.ASPECT_RATIO_2_3.toFloat(),
+				)
+
+				else -> base
+			}
 		}
 	}
 
@@ -298,9 +308,10 @@ private fun CardViewHolderContent(
 	val aspectRatio = displayConfig.aspectRatio.takeIf { it >= 0.1f }
 		?: image?.aspectRatio?.takeIf { it >= 0.1f } ?: 1f
 
+	// One fixed height for all cards so every card (and the title below it)
+	// lines up within a row, regardless of the card's aspect ratio.
 	val size = when (item.staticHeight) {
 		true -> DpSize(staticHeight.dp * aspectRatio, staticHeight.dp)
-		false if (aspectRatio > 1f) -> DpSize(130.dp * aspectRatio, 130.dp)
 		else -> DpSize(150.dp * aspectRatio, 150.dp)
 	}
 
