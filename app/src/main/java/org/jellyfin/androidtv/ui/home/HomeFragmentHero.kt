@@ -444,8 +444,11 @@ private fun LocalTrailerPreview(
 }
 
 /**
- * Muted, non-interactive YouTube embed for remote trailers. Any load error
- * silently removes the preview and leaves the static hero in place.
+ * Muted, non-interactive YouTube embed for remote trailers. The iframe is
+ * pointer-events:none so the player never receives hover/click input and can
+ * never surface its transport controls (play/pause/next) - the preview is
+ * video only. Any load error silently removes the preview and leaves the
+ * static hero in place.
  */
 @Composable
 private fun YouTubeTrailerPreview(
@@ -507,7 +510,7 @@ private fun youtubeEmbedHtml(videoId: String): String = """
 	<body>
 		<div style="position: absolute; top: 50%; left: 0; width: 100%; padding-top: 56.25%; transform: translateY(-50%);">
 			<iframe
-				style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;"
+				style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; pointer-events: none;"
 				src="$YOUTUBE_EMBED_BASE_URL/embed/$videoId?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&loop=1&playlist=$videoId&modestbranding=1&iv_load_policy=3&disablekb=1"
 				allow="autoplay; encrypted-media"
 				allowfullscreen>
