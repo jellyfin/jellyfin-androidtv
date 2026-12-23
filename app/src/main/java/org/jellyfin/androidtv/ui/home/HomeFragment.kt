@@ -49,7 +49,7 @@ class HomeFragment : Fragment() {
 		LaunchedEffect(rowsFocusRequester) { rowsFocusRequester.requestFocus() }
 
 		Column {
-			MainToolbar(MainToolbarActiveButton.Home)
+			MainToolbar(MainToolbarActiveButton.Home, showLibraryButtons = true)
 
 			// Hero presenting the item focused in the rows below. Display-only:
 			// it is not focusable and does not affect the focus handling below.

@@ -14,6 +14,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
@@ -21,8 +22,12 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOf
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.repository.SessionRepository
+import org.jellyfin.androidtv.data.repository.UserViewsRepository
+import org.jellyfin.androidtv.ui.itemhandling.ItemLauncherHelper
+import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.ui.NowPlayingComposable
 import org.jellyfin.androidtv.ui.base.Icon
@@ -56,17 +61,26 @@ enum class MainToolbarActiveButton {
 @Composable
 fun MainToolbar(
 	activeButton: MainToolbarActiveButton = MainToolbarActiveButton.None,
+	showLibraryButtons: Boolean = false,
 ) {
 	val userRepository = koinInject<UserRepository>()
+	val userViewsRepository = koinInject<UserViewsRepository>()
 	val api = koinInject<ApiClient>()
 
 	// Prevent user image to disappear when signing out by skipping null values
 	val currentUser by remember { userRepository.currentUser.filterNotNull() }.collectAsState(null)
 	val userImage = remember(currentUser) { currentUser?.primaryImage?.getUrl(api) }
 
+	// Library views shown as toolbar navigation. Only loaded on the home
+	// screen (showLibraryButtons) so other screens keep the plain toolbar.
+	val libraryViews by remember(showLibraryButtons) {
+		if (showLibraryButtons) userViewsRepository.views else flowOf(emptyList())
+	}.collectAsState(emptyList())
+
 	MainToolbar(
 		userImage = userImage,
 		activeButton = activeButton,
+		libraryViews = libraryViews,
 	)
 }
 
@@ -74,7 +88,9 @@ fun MainToolbar(
 private fun MainToolbar(
 	userImage: String? = null,
 	activeButton: MainToolbarActiveButton,
+	libraryViews: Collection<BaseItemDto> = emptyList(),
 ) {
+	val context = LocalContext.current
 	val focusRequester = remember { FocusRequester() }
 	val navigationRepository = koinInject<NavigationRepository>()
 	val mediaManager = koinInject<MediaManager>()
@@ -142,6 +158,15 @@ private fun MainToolbar(
 						colors = if (activeButton == MainToolbarActiveButton.Home) activeButtonColors else ButtonDefaults.colors(),
 						content = { Text(stringResource(R.string.lbl_home)) }
 					)
+					// Library views, in server order, between Home and Search.
+					// Clicking one opens the library exactly like selecting its
+					// card did before (ItemLauncherHelper.launchUserView).
+					for (libraryView in libraryViews) {
+						Button(
+							onClick = { ItemLauncherHelper.launchUserView(context, libraryView) },
+							content = { Text(libraryView.name.orEmpty()) }
+						)
+					}
 					Button(
 						onClick = {
 							if (activeButton != MainToolbarActiveButton.Search) {
