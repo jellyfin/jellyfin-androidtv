@@ -697,17 +697,15 @@
     <string name="photo_player">Prehliadač fotografií</string>
     <string name="photo_display_duration">Dĺžka zobrazenia fotografie</string>
     <string name="photo_display_duration_description">Ako dlho čakať pred zobrazením ďalšej fotografie</string>
-    <string name="lbl_3d">3D</string>
-    <string name="home_next_up_max_days">Dátumový limit pre Nasleduje</string>
-    <string name="home_next_up_max_days_disabled">Vypnuté</string>
-    <string name="tv_provider_enabled">Integrovať s domovskou obrazovkou Android TV</string>
-    <string name="tv_provider_enabled_description">Zobraziť kanály a odporúčania Jellyfin na domovskej obrazovke Android TV</string>
+    <string name="lbl_3d"></string>
+    <string name="home_next_up_max_days"></string>
+    <string name="home_next_up_max_days_disabled"></string>
+    <string name="tv_provider_enabled"></string>
+    <string name="tv_provider_enabled_description"></string>
     <plurals name="days">
-        <item quantity="one">%1$s deň</item>
         <item quantity="many">%1$s dní</item>
-        <item quantity="other">%1$s dní</item>
     </plurals>
-    <string name="bitstream_eac3">Bitstream Dolby Digital Plus</string>
-    <string name="bitstream_dts">Bitstream Digital Theater System</string>
-    <string name="bitstream_truehd">Bitstream Dolby TrueHD</string>
+    <string name="bitstream_eac3"></string>
+    <string name="bitstream_dts"></string>
+    <string name="bitstream_truehd"></string>
 </resources>
