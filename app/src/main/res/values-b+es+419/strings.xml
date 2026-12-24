@@ -707,4 +707,7 @@
     <string name="photo_player">Reproductor de fotografías</string>
     <string name="photo_display_duration">Duración de la reproducción de fotografías</string>
     <string name="photo_display_duration_description">Cuanto tiempo esperar antes de mostrar la siguiente fotografía</string>
+    <string name="bitstream_eac3">Transmisión directa de Dolby Digital Plus</string>
+    <string name="bitstream_dts">Transmisión directa de Digital Theater System</string>
+    <string name="bitstream_truehd">Transmisión directa de Dolby TrueHD</string>
 </resources>
