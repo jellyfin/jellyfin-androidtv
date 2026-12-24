@@ -683,4 +683,7 @@
     <string name="photo_player">相片播放器</string>
     <string name="photo_display_duration">相片顯示時長</string>
     <string name="photo_display_duration_description">顯示下一張相片前嘅等待時間</string>
+    <string name="lbl_3d">3D</string>
+    <string name="tv_provider_enabled">整合 Android TV 主頁</string>
+    <string name="tv_provider_enabled_description">喺 Android TV 主頁顯示 Jellyfin 頻道同推薦</string>
 </resources>
