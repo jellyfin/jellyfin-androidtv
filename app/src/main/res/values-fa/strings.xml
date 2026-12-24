@@ -656,47 +656,25 @@
     <string name="eac3_atmos">DD+ Atmos</string>
     <string name="truehd_atmos">TrueHD Atmos</string>
     <plurals name="seconds">
-        <item quantity="one">%1$s ثانیه</item>
-        <item quantity="other">%1$s ثانیه</item>
-    </plurals>
+        </plurals>
     <plurals name="minutes">
-        <item quantity="one">%1$s دقیقه</item>
-        <item quantity="other">%1$s دقیقه</item>
-    </plurals>
+        </plurals>
     <plurals name="hours">
-        <item quantity="one">%1$s ساعت</item>
-        <item quantity="other">%1$s ساعت</item>
-    </plurals>
+        </plurals>
     <plurals name="days">
-        <item quantity="one">%1$s روز</item>
-        <item quantity="other">%1$s روز</item>
-    </plurals>
+        </plurals>
     <plurals name="tracks">
-        <item quantity="one">%1$s قطعه</item>
-        <item quantity="other">%1$s قطعه</item>
-    </plurals>
+        </plurals>
     <plurals name="episodes">
-        <item quantity="one">%1$s قسمت</item>
-        <item quantity="other">%1$s قسمت</item>
-    </plurals>
+        </plurals>
     <plurals name="items">
-        <item quantity="one">%1$s مورد</item>
-        <item quantity="other">%1$s مورد</item>
-    </plurals>
+        </plurals>
     <plurals name="movies">
-        <item quantity="one">%1$s فیلم</item>
-        <item quantity="other">%1$s فیلم</item>
-    </plurals>
+        </plurals>
     <plurals name="tv_series">
-        <item quantity="one">%1$s سریال</item>
-        <item quantity="other">%1$s سریال</item>
-    </plurals>
+        </plurals>
     <plurals name="songs">
-        <item quantity="one">%1$s آهنگ</item>
-        <item quantity="other">%1$s آهنگ</item>
-    </plurals>
+        </plurals>
     <plurals name="albums">
-        <item quantity="one">%1$s آلبوم</item>
-        <item quantity="other">%1$s آلبوم</item>
-    </plurals>
+        </plurals>
 </resources>
