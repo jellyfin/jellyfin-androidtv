@@ -8,6 +8,8 @@ import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.button.Button
 import org.jellyfin.androidtv.ui.navigation.RouteComposable
 import org.jellyfin.androidtv.ui.settings.compat.rememberPreference
+import org.jellyfin.androidtv.ui.v2.composable.Navigation
+import org.jellyfin.androidtv.ui.v2.composable.NavigationLayout
 import org.koin.compose.koinInject
 
 object Routes {
@@ -23,10 +25,14 @@ fun TemporaryMainScreen() {
 	val userPreferences = koinInject<UserPreferences>()
 	var experimentalUiEnabled by rememberPreference(userPreferences, UserPreferences.experimentalUiEnabled)
 
-	Button(
-		onClick = { experimentalUiEnabled = false },
-		enabled = experimentalUiEnabled
+	NavigationLayout(
+		navigation = { Navigation() },
 	) {
-		Text("Go back to stable UI (requires app restart)")
+		Button(
+			onClick = { experimentalUiEnabled = false },
+			enabled = experimentalUiEnabled
+		) {
+			Text("Go back to stable UI (requires app restart)")
+		}
 	}
 }
