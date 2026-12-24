@@ -667,4 +667,34 @@
     <string name="truehd">TrueHD</string>
     <string name="eac3_atmos">DD+ Atmos</string>
     <string name="truehd_atmos">TrueHD Atmos</string>
+    <string name="lbl_3d">3D</string>
+    <string name="preference_hdr_overrides">HDR प्रारूप</string>
+    <string name="preference_hdr_overrides_summary">डिवाइस द्वारा रिपोर्ट की गई HDR क्षमताओं को ओवरराइड करें</string>
+    <string name="hdr_override_auto">स्वचालित (डिवाइस पहचान)</string>
+    <string name="hdr_override_enable">सक्षम करें</string>
+    <string name="hdr_override_disable">अक्षम करें</string>
+    <string name="hdr10_override">HDR10</string>
+    <string name="hdr10_override_description">स्थिर HDR मेटाडेटा</string>
+    <string name="hdr10_plus_override">HDR10+</string>
+    <string name="hdr10_plus_override_description">गतिशील HDR मेटाडेटा</string>
+    <string name="dovi_profile_5">Dolby Vision प्रोफ़ाइल 5</string>
+    <string name="dovi_profile_5_description">एकल-परत Dolby Vision</string>
+    <string name="dovi_profile_7">Dolby Vision प्रोफ़ाइल 7</string>
+    <string name="dovi_profile_7_description">एन्हांसमेंट लेयर के साथ दोहरी-परत</string>
+    <string name="dovi_profile_8">Dolby Vision प्रोफ़ाइल 8</string>
+    <string name="dovi_profile_8_description">HDR10 फ़ॉलबैक के साथ एकल-परत</string>
+    <string name="home_next_up_max_days">अगली तिथि की कटऑफ़</string>
+    <string name="home_next_up_max_days_disabled">अक्षम</string>
+    <string name="tv_provider_enabled">Android TV होम के साथ एकीकृत करें</string>
+    <string name="tv_provider_enabled_description">Android TV होम स्क्रीन पर Jellyfin चैनल और सुझाव दिखाएँ</string>
+    <plurals name="days">
+        <item quantity="one">%1$s दिन</item>
+        <item quantity="other">%1$s दिन</item>
+    </plurals>
+    <string name="bitstream_eac3">Dolby Digital Plus बिटस्ट्रीम करें</string>
+    <string name="bitstream_dts">Digital Theater System बिटस्ट्रीम करें</string>
+    <string name="bitstream_truehd">Dolby TrueHD बिटस्ट्रीम करें</string>
+    <string name="photo_player">फ़ोटो प्लेयर</string>
+    <string name="photo_display_duration">फ़ोटो प्रदर्शन अवधि</string>
+    <string name="photo_display_duration_description">अगली फ़ोटो दिखाने से पहले कितनी देर प्रतीक्षा करें</string>
 </resources>
