@@ -689,4 +689,34 @@
     <string name="truehd">TrueHD</string>
     <string name="eac3_atmos">DD+ Atmos</string>
     <string name="truehd_atmos">TrueHD Atmos</string>
+    <string name="lbl_3d">3D</string>
+    <string name="preference_hdr_overrides">Форматы HDR</string>
+    <string name="preference_hdr_overrides_summary">Переопределить заявленные устройством возможности HDR</string>
+    <string name="hdr_override_auto">Авто (определение устройства)</string>
+    <string name="hdr_override_enable">Включить</string>
+    <string name="hdr_override_disable">Отключить</string>
+    <string name="hdr10_override">HDR10</string>
+    <string name="hdr10_override_description">Статические метаданные HDR</string>
+    <string name="hdr10_plus_override">HDR10+</string>
+    <string name="hdr10_plus_override_description">Динамические метаданные HDR</string>
+    <string name="dovi_profile_5">Dolby Vision профиль 5</string>
+    <string name="dovi_profile_5_description">Однослойный Dolby Vision</string>
+    <string name="dovi_profile_7">Dolby Vision профиль 7</string>
+    <string name="dovi_profile_7_description">Двухслойный с уровнем улучшения</string>
+    <string name="dovi_profile_8">Dolby Vision профиль 8</string>
+    <string name="dovi_profile_8_description">Однослойный с резервным HDR10</string>
+    <string name="home_next_up_max_days">Ограничение даты для «Очередное»</string>
+    <string name="home_next_up_max_days_disabled">Отключено</string>
+    <string name="tv_provider_enabled">Интеграция с главным экраном Android TV</string>
+    <string name="tv_provider_enabled_description">Показывать каналы и рекомендации Jellyfin на главном экране Android TV</string>
+    <plurals name="days">
+        <item quantity="one">%1$s день</item>
+        <item quantity="other">%1$s zile</item>
+    </plurals>
+    <string name="bitstream_eac3">Поток Dolby Digital Plus</string>
+    <string name="bitstream_dts">Поток Digital Theater System</string>
+    <string name="bitstream_truehd">Поток Dolby TrueHD</string>
+    <string name="photo_player">Проигрыватель фото</string>
+    <string name="photo_display_duration">Длительность показа фото</string>
+    <string name="photo_display_duration_description">Сколько ждать перед показом следующего фото</string>
 </resources>
