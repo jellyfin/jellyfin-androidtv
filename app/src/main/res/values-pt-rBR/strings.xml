@@ -707,6 +707,4 @@
     <string name="photo_player">Reprodutor de fotos</string>
     <string name="photo_display_duration">Duração da visualização da foto</string>
     <string name="photo_display_duration_description">Quanto tempo esperar antes de mostrar a próxima foto</string>
-    <string name="lbl_3d"></string>
-    <string name="bitstream_dts"></string>
 </resources>

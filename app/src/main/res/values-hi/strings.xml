@@ -667,32 +667,4 @@
     <string name="truehd">TrueHD</string>
     <string name="eac3_atmos">DD+ Atmos</string>
     <string name="truehd_atmos">TrueHD Atmos</string>
-    <string name="lbl_3d"></string>
-    <string name="preference_hdr_overrides"></string>
-    <string name="preference_hdr_overrides_summary"></string>
-    <string name="hdr_override_auto"></string>
-    <string name="hdr_override_enable"></string>
-    <string name="hdr_override_disable"></string>
-    <string name="hdr10_override"></string>
-    <string name="hdr10_override_description"></string>
-    <string name="hdr10_plus_override"></string>
-    <string name="hdr10_plus_override_description"></string>
-    <string name="dovi_profile_5"></string>
-    <string name="dovi_profile_5_description"></string>
-    <string name="dovi_profile_7"></string>
-    <string name="dovi_profile_7_description"></string>
-    <string name="dovi_profile_8"></string>
-    <string name="dovi_profile_8_description"></string>
-    <string name="home_next_up_max_days"></string>
-    <string name="home_next_up_max_days_disabled"></string>
-    <string name="tv_provider_enabled"></string>
-    <string name="tv_provider_enabled_description"></string>
-    <plurals name="days">
-        </plurals>
-    <string name="bitstream_eac3"></string>
-    <string name="bitstream_dts"></string>
-    <string name="bitstream_truehd"></string>
-    <string name="photo_player"></string>
-    <string name="photo_display_duration"></string>
-    <string name="photo_display_duration_description"></string>
 </resources>

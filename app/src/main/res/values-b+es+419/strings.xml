@@ -707,7 +707,4 @@
     <string name="photo_player">Reproductor de fotografías</string>
     <string name="photo_display_duration">Duración de la reproducción de fotografías</string>
     <string name="photo_display_duration_description">Cuanto tiempo esperar antes de mostrar la siguiente fotografía</string>
-    <string name="bitstream_eac3"></string>
-    <string name="bitstream_dts"></string>
-    <string name="bitstream_truehd"></string>
 </resources>

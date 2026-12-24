@@ -697,15 +697,4 @@
     <string name="photo_player">Prehliadač fotografií</string>
     <string name="photo_display_duration">Dĺžka zobrazenia fotografie</string>
     <string name="photo_display_duration_description">Ako dlho čakať pred zobrazením ďalšej fotografie</string>
-    <string name="lbl_3d"></string>
-    <string name="home_next_up_max_days"></string>
-    <string name="home_next_up_max_days_disabled"></string>
-    <string name="tv_provider_enabled"></string>
-    <string name="tv_provider_enabled_description"></string>
-    <plurals name="days">
-        <item quantity="many">%1$s dní</item>
-    </plurals>
-    <string name="bitstream_eac3"></string>
-    <string name="bitstream_dts"></string>
-    <string name="bitstream_truehd"></string>
 </resources>
