@@ -18,5 +18,7 @@ interface PlaybackHelper {
 
 	fun retrieveAndPlay(itemIds: List<UUID>, shuffle: Boolean, position: Long?, index: Int?, context: Context)
 
+	fun retrieveAndQueue(itemIds: List<UUID>, context: Context)
+
 	fun playInstantMix(context: Context, item: BaseItemDto)
 }
