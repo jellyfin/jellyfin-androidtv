@@ -1,5 +1,6 @@
 package org.jellyfin.androidtv.ui.player.base
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -53,16 +54,17 @@ fun PlayerOverlayLayout(
 		.fillMaxSize()
 		.focusable()
 		.onPreviewKeyEvent {
+			// Close when pressing back
+			if (it.key == Key.Back) {
+				if (visibilityState.visible && it.type == KeyEventType.KeyUp && !it.nativeKeyEvent.isCanceled) visibilityState.hide()
+				return@onPreviewKeyEvent visibilityState.visible
+			}
+
 			// Reset hide timer on key presses
 			if (visibilityState.visible) visibilityState.show()
 
-			// Otherwise, only act on key down
-			if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-
-			if (it.key == Key.Back && visibilityState.visible) {
-				visibilityState.hide()
-				true
-			} else if (!it.nativeKeyEvent.isSystem && !visibilityState.visible) {
+			// Open overlay on any non-system key press
+			if (it.type == KeyEventType.KeyDown && !it.nativeKeyEvent.isSystem && !visibilityState.visible) {
 				visibilityState.show()
 				true
 			} else {
@@ -70,6 +72,8 @@ fun PlayerOverlayLayout(
 			}
 		}
 ) {
+	BackHandler(enabled = visibilityState.visible, onBack = visibilityState.hide)
+
 	if (header != null) {
 		AnimatedVisibility(
 			visible = visibilityState.visible,
