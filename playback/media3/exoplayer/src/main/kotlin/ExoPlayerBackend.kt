@@ -2,9 +2,14 @@ package org.jellyfin.playback.media3.exoplayer
 
 import android.app.ActivityManager
 import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.util.TypedValue
 import android.view.ViewGroup
 import androidx.annotation.OptIn
 import androidx.core.content.getSystemService
+import androidx.core.graphics.TypefaceCompat
+import androidx.core.graphics.alpha
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -23,6 +28,7 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.util.EventLogger
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ts.TsExtractor
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.SubtitleView
 import io.github.peerless2012.ass.media.AssHandler
 import io.github.peerless2012.ass.media.factory.AssRenderersFactory
@@ -215,6 +221,24 @@ class ExoPlayerBackend(
 		if (surfaceView != null) {
 			if (subtitleView == null) {
 				subtitleView = SubtitleView(surfaceView.context).apply {
+					surfaceView.appearance?.let { appearance ->
+						val edgeType = if (appearance.outlineColor.alpha == 0) CaptionStyleCompat.EDGE_TYPE_NONE
+						else CaptionStyleCompat.EDGE_TYPE_OUTLINE
+
+						setStyle(
+							CaptionStyleCompat(
+								appearance.textColor,
+								appearance.backgroundColor,
+								Color.TRANSPARENT,
+								edgeType,
+								appearance.outlineColor,
+								TypefaceCompat.create(surfaceView.context, Typeface.DEFAULT, appearance.textWeight, false)
+							)
+						)
+						setFixedTextSize(TypedValue.COMPLEX_UNIT_DIP, appearance.textSizeDp)
+						setBottomPaddingFraction(appearance.bottomPaddingFraction)
+					}
+
 					if (exoPlayerOptions.enableLibass) {
 						addView(AssSubtitleView(surfaceView.context, assHandler))
 					}
