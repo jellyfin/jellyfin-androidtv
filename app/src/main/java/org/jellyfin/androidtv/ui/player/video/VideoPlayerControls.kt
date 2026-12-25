@@ -9,8 +9,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -36,6 +41,8 @@ import org.jellyfin.androidtv.ui.base.Icon
 import org.jellyfin.androidtv.ui.base.LocalTextStyle
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.button.IconButton
+import org.jellyfin.androidtv.ui.base.form.RadioButton
+import org.jellyfin.androidtv.ui.base.list.ListButton
 import org.jellyfin.androidtv.ui.base.popover.Popover
 import org.jellyfin.androidtv.ui.composable.rememberPlayerPositionInfo
 import org.jellyfin.androidtv.ui.player.base.PlayerSeekbar
@@ -69,6 +76,7 @@ fun VideoPlayerControls(
 
 			Spacer(Modifier.weight(1f))
 
+			PlaybackSpeedButton(playbackManager)
 			PlaybackInfoButton(onClick = onPlaybackInfoClick)
 
 			MoreOptionsButton {
@@ -162,6 +170,56 @@ private fun FastForwardButton(
 		imageVector = ImageVector.vectorResource(R.drawable.ic_fast_forward),
 		contentDescription = stringResource(R.string.fast_forward),
 	)
+}
+
+@Composable
+private fun PlaybackSpeedButton(
+	playbackManager: PlaybackManager,
+) = Box {
+	var expanded by remember { mutableStateOf(false) }
+	IconButton(
+		onClick = { expanded = true },
+	) {
+		Icon(
+			imageVector = ImageVector.vectorResource(R.drawable.ic_playback_speed),
+			contentDescription = stringResource(R.string.lbl_playback_speed),
+		)
+	}
+
+	Popover(
+		expanded = expanded,
+		onDismissRequest = { expanded = false },
+		alignment = Alignment.TopCenter,
+		offset = DpOffset(0.dp, (-5).dp),
+	) {
+		val speedOptions = setOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+		val currentSpeed by playbackManager.state.speed.collectAsState()
+		val initialFocus = remember { FocusRequester() }
+		val initialSpeed = remember { if (currentSpeed in speedOptions) currentSpeed else 1f }
+
+		Column(
+			modifier = Modifier
+				.width(144.dp)
+				.heightIn(max = 360.dp)
+				.verticalScroll(rememberScrollState())
+				.padding(4.dp),
+		) {
+			for (speed in speedOptions) {
+				val modifier = if (speed == initialSpeed) Modifier.focusRequester(initialFocus) else Modifier
+				ListButton(
+					onClick = {
+						playbackManager.state.setSpeed(speed)
+						expanded = false
+					},
+					modifier = modifier,
+					headingContent = { Text(stringResource(R.string.playback_speed_value, speed)) },
+					trailingContent = { RadioButton(checked = currentSpeed == speed) },
+				)
+			}
+		}
+
+		LaunchedEffect(initialFocus) { initialFocus.requestFocus() }
+	}
 }
 
 @Composable
