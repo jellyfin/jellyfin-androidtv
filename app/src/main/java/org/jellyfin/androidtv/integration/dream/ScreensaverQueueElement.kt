@@ -4,7 +4,7 @@ import org.jellyfin.playback.core.element.ElementKey
 import org.jellyfin.playback.core.element.requiredElement
 import org.jellyfin.playback.core.queue.QueueEntry
 
-private val visibleInScreensaverKey = ElementKey<Boolean>("visibleInScreensaver")
+private val visibleInScreensaverKey = ElementKey<Boolean>("VisibleInScreensaver")
 
 /**
  * Get or set whether this [QueueEntry] is shown in the screensaver.

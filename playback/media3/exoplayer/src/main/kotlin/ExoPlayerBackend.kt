@@ -40,6 +40,7 @@ import org.jellyfin.playback.core.mediastream.normalizationGain
 import org.jellyfin.playback.core.model.PlayState
 import org.jellyfin.playback.core.model.PositionInfo
 import org.jellyfin.playback.core.queue.QueueEntry
+import org.jellyfin.playback.core.queue.pendingStartPosition
 import org.jellyfin.playback.core.support.PlaySupportReport
 import org.jellyfin.playback.core.timedevent.TimedEvent
 import org.jellyfin.playback.core.ui.PlayerSubtitleView
@@ -288,6 +289,12 @@ class ExoPlayerBackend(
 				exoPlayer.setAudioAttributes(audioAttributes, true)
 			}
 		)
+
+		// Seek to pending start position (if any)
+		item.pendingStartPosition?.let { position ->
+			exoPlayer.seekTo(position.inWholeMilliseconds)
+			item.pendingStartPosition = null
+		}
 
 		// Enjoy!
 		Timber.i("Playing ${item.mediaStream?.url}")
