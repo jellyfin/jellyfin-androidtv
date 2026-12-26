@@ -721,4 +721,5 @@
     <string name="tv_provider_enabled">Zintegruj z ekranem głównym Android TV</string>
     <string name="tv_provider_enabled_description">Wyświetlaj kanały i rekomendacje z Jellyfin na ekranie głównym Android TV</string>
     <string name="lbl_3d">3D</string>
+    <string name="more">Więcej</string>
 </resources>
