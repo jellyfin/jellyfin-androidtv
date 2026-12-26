@@ -16,6 +16,7 @@ import java.util.UUID
 data class AuthenticationStoreServer(
 	val name: String,
 	val address: String,
+	@SerialName("redirect_source_address") val redirectSourceAddress: String? = null,
 	val version: String? = null,
 	@SerialName("login_disclaimer")  val loginDisclaimer: String? = null,
 	@SerialName("splashscreen_enabled")  val splashscreenEnabled: Boolean = false,

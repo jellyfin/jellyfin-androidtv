@@ -147,9 +147,13 @@ class SessionRepositoryImpl(
 				userRepository.setCurrentUser(user)
 				serverRepository.setCurrentServer(server)
 			} catch (err: ApiClientException) {
-				Timber.e(err, "Unable to authenticate: bad response when getting user info")
-				destroyCurrentSession()
-				return false
+				// If the server was resolved via a temporary redirect, try re-resolving once and retry
+				val recovered = recoverSessionAfterRedirectChange(session, server, deviceInfo)
+				if (!recovered) {
+					Timber.e(err, "Unable to authenticate: bad response when getting user info")
+					destroyCurrentSession()
+					return false
+				}
 			}
 
 			// Update crash reporting URL
@@ -164,6 +168,30 @@ class SessionRepositoryImpl(
 		_currentSession.value = session
 
 		return true
+	}
+
+	private suspend fun recoverSessionAfterRedirectChange(
+		session: Session,
+		previousServer: Server?,
+		deviceInfo: DeviceInfo,
+	): Boolean {
+		if (previousServer?.redirectSourceAddress.isNullOrBlank()) return false
+
+		val refreshedServer = serverRepository.refreshServerAddress(session.serverId) ?: return false
+		if (refreshedServer.address == previousServer.address || !refreshedServer.versionSupported) return false
+		if (!userApiClient.applySession(session, deviceInfo)) return false
+
+		return try {
+			val user = withContext(Dispatchers.IO) {
+				userApiClient.userApi.getCurrentUser().content
+			}
+			userRepository.setCurrentUser(user)
+			serverRepository.setCurrentServer(refreshedServer)
+			true
+		} catch (err: ApiClientException) {
+			Timber.e(err, "Unable to authenticate after re-resolving redirected server address")
+			false
+		}
 	}
 
 	private fun createLastUserSession(): Session? {

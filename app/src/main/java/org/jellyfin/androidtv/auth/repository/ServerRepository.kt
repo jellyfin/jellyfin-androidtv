@@ -1,6 +1,9 @@
 package org.jellyfin.androidtv.auth.repository
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +32,7 @@ import org.jellyfin.sdk.model.ServerVersion
 import org.jellyfin.sdk.model.api.BrandingOptionsDto
 import org.jellyfin.sdk.model.api.ServerDiscoveryInfo
 import org.jellyfin.sdk.model.serializer.toUUID
+import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import timber.log.Timber
 import java.time.Instant
 import java.util.UUID
@@ -49,6 +53,7 @@ interface ServerRepository {
 	fun addServer(address: String): Flow<ServerAdditionState>
 	suspend fun getServer(id: UUID, eagerUpdate: Boolean = false): Server?
 	suspend fun updateServer(server: Server, force: Boolean = false): Boolean
+	suspend fun refreshServerAddress(id: UUID): Server?
 	suspend fun deleteServer(server: UUID): Boolean
 
 	companion object {
@@ -62,6 +67,7 @@ interface ServerRepository {
 class ServerRepositoryImpl(
 	private val jellyfin: Jellyfin,
 	private val authenticationStore: AuthenticationStore,
+	private val serverRedirectResolver: ServerRedirectResolver,
 ) : ServerRepository {
 	// State
 	private val _storedServers = MutableStateFlow(emptyList<Server>())
@@ -106,9 +112,11 @@ class ServerRepositoryImpl(
 		val addressCandidates = jellyfin.discovery.getAddressCandidates(address)
 		Timber.i("Found ${addressCandidates.size} candidates")
 
+		val (resolvedCandidates, redirectSourcesByAddress) = resolveAddressCandidates(addressCandidates)
+
 		val goodRecommendations = mutableListOf<RecommendedServerInfo>()
 		val badRecommendations = mutableListOf<RecommendedServerInfo>()
-		val greatRecommendation = jellyfin.discovery.getRecommendedServers(addressCandidates).firstOrNull { recommendedServer ->
+		val greatRecommendation = jellyfin.discovery.getRecommendedServers(resolvedCandidates).firstOrNull { recommendedServer ->
 			when (recommendedServer.score) {
 				RecommendedServerInfoScore.GREAT -> true
 				RecommendedServerInfoScore.GOOD -> {
@@ -125,8 +133,7 @@ class ServerRepositoryImpl(
 
 		Timber.i(buildString {
 			append("Recommendations: ")
-			if (greatRecommendation == null) append(0)
-			else append(1)
+			append(if (greatRecommendation == null) 0 else 1)
 			append(" great, ")
 			append(goodRecommendations.size)
 			append(" good, ")
@@ -136,36 +143,8 @@ class ServerRepositoryImpl(
 
 		val chosenRecommendation = greatRecommendation ?: goodRecommendations.firstOrNull()
 		if (chosenRecommendation != null && chosenRecommendation.systemInfo.isSuccess) {
-			// Get system info
-			val systemInfo = chosenRecommendation.systemInfo.getOrThrow()
-
-			// Get branding info
-			val api = jellyfin.createApi(chosenRecommendation.address)
-			val branding = api.getBrandingOptionsOrDefault()
-
-			val id = systemInfo.id!!.toUUID()
-
-			val server = authenticationStore.getServer(id)?.copy(
-				name = systemInfo.serverName ?: "Jellyfin Server",
-				address = chosenRecommendation.address,
-				version = systemInfo.version,
-				loginDisclaimer = branding.loginDisclaimer,
-				splashscreenEnabled = branding.splashscreenEnabled,
-				setupCompleted = systemInfo.startupWizardCompleted ?: true,
-				lastUsed = Instant.now().toEpochMilli()
-			) ?: AuthenticationStoreServer(
-				name = systemInfo.serverName ?: "Jellyfin Server",
-				address = chosenRecommendation.address,
-				version = systemInfo.version,
-				loginDisclaimer = branding.loginDisclaimer,
-				splashscreenEnabled = branding.splashscreenEnabled,
-				setupCompleted = systemInfo.startupWizardCompleted ?: true,
-			)
-
-			authenticationStore.putServer(id, server)
-			loadStoredServers()
-
-			emit(ConnectedState(id, systemInfo))
+			val connectedState = persistConnectedServer(chosenRecommendation, redirectSourcesByAddress)
+			emit(connectedState)
 		} else {
 			// No great or good recommendations, only add bad recommendations
 			val addressCandidatesWithIssues = (badRecommendations + goodRecommendations)
@@ -174,6 +153,63 @@ class ServerRepositoryImpl(
 			emit(UnableToConnectState(addressCandidatesWithIssues))
 		}
 	}.flowOn(Dispatchers.IO)
+
+	private suspend fun resolveAddressCandidates(
+		addressCandidates: Collection<String>,
+	): Pair<List<String>, Map<String, String>> {
+		// Resolve redirects (301/302/307/308) concurrently and track original entry URLs for temporary redirects
+		val resolvedEntries = coroutineScope {
+			addressCandidates.map { candidate ->
+				async { serverRedirectResolver.resolve(candidate) }
+			}.awaitAll()
+		}
+		val redirectSourcesByAddress = buildMap {
+			for (entry in resolvedEntries) {
+				val source = entry.redirectSourceAddress ?: continue
+				putIfAbsent(entry.resolvedAddress.trimEnd('/'), source)
+			}
+		}
+		val resolvedCandidates = resolvedEntries
+			.map { it.resolvedAddress }
+			.distinct()
+
+		return resolvedCandidates to redirectSourcesByAddress
+	}
+
+	private suspend fun persistConnectedServer(
+		chosenRecommendation: RecommendedServerInfo,
+		redirectSourcesByAddress: Map<String, String>,
+	): ConnectedState {
+		val systemInfo = chosenRecommendation.systemInfo.getOrThrow()
+		val api = jellyfin.createApi(chosenRecommendation.address)
+		val branding = api.getBrandingOptionsOrDefault()
+		val id = systemInfo.id!!.toUUID()
+		val redirectSourceAddress = redirectSourcesByAddress[chosenRecommendation.address.trimEnd('/')]
+
+		val server = authenticationStore.getServer(id)?.copy(
+			name = systemInfo.serverName ?: "Jellyfin Server",
+			address = chosenRecommendation.address,
+			redirectSourceAddress = redirectSourceAddress,
+			version = systemInfo.version,
+			loginDisclaimer = branding.loginDisclaimer,
+			splashscreenEnabled = branding.splashscreenEnabled,
+			setupCompleted = systemInfo.startupWizardCompleted ?: true,
+			lastUsed = Instant.now().toEpochMilli()
+		) ?: AuthenticationStoreServer(
+			name = systemInfo.serverName ?: "Jellyfin Server",
+			address = chosenRecommendation.address,
+			redirectSourceAddress = redirectSourceAddress,
+			version = systemInfo.version,
+			loginDisclaimer = branding.loginDisclaimer,
+			splashscreenEnabled = branding.splashscreenEnabled,
+			setupCompleted = systemInfo.startupWizardCompleted ?: true,
+		)
+
+		authenticationStore.putServer(id, server)
+		loadStoredServers()
+
+		return ConnectedState(id, systemInfo)
+	}
 
 	override suspend fun getServer(id: UUID, eagerUpdate: Boolean): Server? {
 		val server = authenticationStore.getServer(id) ?: return null
@@ -205,6 +241,18 @@ class ServerRepositoryImpl(
 		}
 	}
 
+	override suspend fun refreshServerAddress(id: UUID): Server? {
+		val serverInfo = authenticationStore.getServer(id) ?: return null
+		if (serverInfo.redirectSourceAddress.isNullOrBlank()) return null
+
+		return try {
+			updateServerInternal(id, serverInfo, forceUpdate = true)?.asServer(id)
+		} catch (err: ApiClientException) {
+			Timber.e(err, "Unable to refresh server address from redirect source")
+			null
+		}
+	}
+
 	private suspend fun updateServerInternal(
 		id: UUID,
 		server: AuthenticationStoreServer,
@@ -216,24 +264,81 @@ class ServerRepositoryImpl(
 		if (now - server.lastRefreshed < 600000 && server.version != null && !forceUpdate) return null
 
 		val newServer = withContext(Dispatchers.IO) {
-			val api = jellyfin.createApi(server.address)
-
-			// Get login disclaimer
-			val branding = api.getBrandingOptionsOrDefault()
-			val systemInfo by api.systemApi.getPublicSystemInfo()
-
-			server.copy(
-				name = systemInfo.serverName ?: server.name,
-				version = systemInfo.version ?: server.version,
-				loginDisclaimer = branding.loginDisclaimer ?: server.loginDisclaimer,
-				splashscreenEnabled = branding.splashscreenEnabled,
-				setupCompleted = systemInfo.startupWizardCompleted ?: server.setupCompleted,
-				lastRefreshed = now
-			)
+			try {
+				fetchServerMetadata(server, server.address, now)
+			} catch (err: ApiClientException) {
+				val redirectSource = server.redirectSourceAddress ?: throw err
+				resolveUpdatedServerFromRedirect(id, server, redirectSource, now) ?: throw err
+			}
 		}
 		authenticationStore.putServer(id, newServer)
+		if (newServer.address != server.address) loadStoredServers()
 
 		return newServer
+	}
+
+	private suspend fun fetchServerMetadata(
+		server: AuthenticationStoreServer,
+		address: String,
+		now: Long,
+	): AuthenticationStoreServer {
+		val api = jellyfin.createApi(address)
+
+		// Get login disclaimer
+		val branding = api.getBrandingOptionsOrDefault()
+		val systemInfo by api.systemApi.getPublicSystemInfo()
+
+		return server.copy(
+			name = systemInfo.serverName ?: server.name,
+			address = address,
+			version = systemInfo.version ?: server.version,
+			loginDisclaimer = branding.loginDisclaimer ?: server.loginDisclaimer,
+			splashscreenEnabled = branding.splashscreenEnabled,
+			setupCompleted = systemInfo.startupWizardCompleted ?: server.setupCompleted,
+			lastRefreshed = now
+		)
+	}
+
+	private suspend fun resolveUpdatedServerFromRedirect(
+		expectedServerId: UUID,
+		server: AuthenticationStoreServer,
+		redirectSource: String,
+		now: Long,
+	): AuthenticationStoreServer? {
+		Timber.i("Attempting to re-resolve server %s from redirect source %s", expectedServerId, redirectSource)
+
+		val resolved = serverRedirectResolver.resolve(redirectSource)
+		if (resolved.resolvedAddress.trimEnd('/') == server.address.trimEnd('/')) return null
+
+		val api = jellyfin.createApi(resolved.resolvedAddress)
+		val systemInfo by api.systemApi.getPublicSystemInfo()
+		val actualServerId = systemInfo.id?.toUUIDOrNull()
+
+		// Security check: require the redirected target to match the expected Jellyfin server ID
+		// before updating the stored address and sending credentials to it.
+		if (actualServerId != expectedServerId) {
+			Timber.w(
+				"Rejected redirect target %s for server %s due to mismatched server ID (%s)",
+				resolved.resolvedAddress,
+				expectedServerId,
+				actualServerId,
+			)
+			return null
+		}
+
+		val branding = api.getBrandingOptionsOrDefault()
+		Timber.i("Updated server %s address from %s to %s", expectedServerId, server.address, resolved.resolvedAddress)
+
+		return server.copy(
+			name = systemInfo.serverName ?: server.name,
+			address = resolved.resolvedAddress,
+			redirectSourceAddress = resolved.redirectSourceAddress ?: redirectSource,
+			version = systemInfo.version ?: server.version,
+			loginDisclaimer = branding.loginDisclaimer ?: server.loginDisclaimer,
+			splashscreenEnabled = branding.splashscreenEnabled,
+			setupCompleted = systemInfo.startupWizardCompleted ?: server.setupCompleted,
+			lastRefreshed = now,
+		)
 	}
 
 	override suspend fun deleteServer(server: UUID): Boolean {
@@ -241,18 +346,6 @@ class ServerRepositoryImpl(
 		if (success) loadStoredServers()
 		return success
 	}
-
-	// Helper functions
-	private fun AuthenticationStoreServer.asServer(id: UUID) = Server(
-		id = id,
-		name = name,
-		address = address,
-		version = version,
-		loginDisclaimer = loginDisclaimer,
-		splashscreenEnabled = splashscreenEnabled,
-		setupCompleted = setupCompleted,
-		dateLastAccessed = Instant.ofEpochMilli(lastUsed),
-	)
 
 	/**
 	 * Try to retrieve the branding options. If the response JSON is invalid it will return a default value.
@@ -269,3 +362,15 @@ class ServerRepositoryImpl(
 		)
 	}
 }
+
+private fun AuthenticationStoreServer.asServer(id: UUID) = Server(
+	id = id,
+	name = name,
+	address = address,
+	redirectSourceAddress = redirectSourceAddress,
+	version = version,
+	loginDisclaimer = loginDisclaimer,
+	splashscreenEnabled = splashscreenEnabled,
+	setupCompleted = setupCompleted,
+	dateLastAccessed = Instant.ofEpochMilli(lastUsed),
+)

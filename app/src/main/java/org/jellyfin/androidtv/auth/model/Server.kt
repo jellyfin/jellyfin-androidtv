@@ -12,6 +12,7 @@ data class Server(
 	var id: UUID,
 	var name: String,
 	var address: String,
+	val redirectSourceAddress: String? = null,
 	val version: String? = null,
 	val loginDisclaimer: String? = null,
 	val splashscreenEnabled: Boolean = false,
@@ -20,6 +21,7 @@ data class Server(
 ) {
 	val serverVersion = version?.let(ServerVersion::fromString)
 	val versionSupported = serverVersion != null && serverVersion >= ServerRepository.minimumServerVersion
+	val displayAddress: String get() = redirectSourceAddress ?: address
 
 	operator fun compareTo(other: ServerVersion): Int = serverVersion?.compareTo(other) ?: -1
 
