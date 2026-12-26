@@ -218,6 +218,9 @@
     <string name="lbl_auto_crop">Auto crop</string>
     <string name="lbl_stretch">Stretch</string>
     <string name="lbl_fit">Normal</string>
+    <string name="lbl_video_alignment_center">Center</string>
+    <string name="lbl_video_alignment_top">Top</string>
+    <string name="lbl_video_alignment_bottom">Bottom</string>
     <string name="lbl_audio_track">Select audio track</string>
     <string name="lbl_playback_speed">Playback speed</string>
     <string name="lbl_quality_profile">Quality profile</string>
@@ -555,6 +558,7 @@
     <string name="prefer_exoplayer_ffmpeg">Prefer FFmpeg for audio playback</string>
     <string name="prefer_exoplayer_ffmpeg_content">Use FFmpeg to decode audio, even if platform codecs are available.</string>
     <string name="default_video_zoom">Default zoom mode</string>
+    <string name="default_video_alignment">Video alignment</string>
     <string name="video_start_delay">Video start delay</string>
     <string name="playback_buffer_length">Playback buffer size</string>
     <string name="playback_buffer_auto">Auto</string>

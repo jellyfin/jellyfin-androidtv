@@ -10,6 +10,7 @@ import android.media.audiofx.Equalizer;
 import android.net.Uri;
 import android.os.Handler;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 
@@ -50,6 +51,7 @@ import org.jellyfin.androidtv.R;
 import org.jellyfin.androidtv.data.compat.StreamInfo;
 import org.jellyfin.androidtv.preference.UserPreferences;
 import org.jellyfin.androidtv.preference.constant.BufferLength;
+import org.jellyfin.androidtv.preference.constant.VideoAlignment;
 import org.jellyfin.androidtv.preference.constant.ZoomMode;
 import org.jellyfin.sdk.api.client.ApiClient;
 import org.jellyfin.sdk.model.api.MediaStream;
@@ -74,6 +76,7 @@ import timber.log.Timber;
 @OptIn(markerClass = UnstableApi.class)
 public class VideoManager {
     private ZoomMode mZoomMode;
+    private VideoAlignment mVideoAlignment = VideoAlignment.CENTER;
     private Activity mActivity;
     private Equalizer mEqualizer;
     private DynamicsProcessing mDynamicsProcessing;
@@ -82,6 +85,23 @@ public class VideoManager {
     private PlaybackOverlayFragmentHelper _helper;
     public ExoPlayer mExoPlayer;
     private PlayerView mExoPlayerView;
+    @Nullable
+    private View mContentFrame;
+    @Nullable
+    private View mLeanbackOverlay;
+    @Nullable
+    private View mTopPanel;
+    @Nullable
+    private View mPopupArea;
+    @Nullable
+    private View mSkipOverlay;
+    private int mOriginalTopPanelMargin;
+    private final View.OnLayoutChangeListener mContentFrameLayoutListener =
+            (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                if (top != oldTop || bottom != oldBottom) {
+                    mExoPlayerView.post(this::updateOverlayBounds);
+                }
+            };
     private Handler mHandler = new Handler();
 
     private long mMetaDuration = -1;
@@ -118,6 +138,17 @@ public class VideoManager {
         }
 
         mExoPlayerView = view.findViewById(R.id.exoPlayerView);
+        mContentFrame = mExoPlayerView.findViewById(androidx.media3.ui.R.id.exo_content_frame);
+        mLeanbackOverlay = view.findViewById(R.id.leanback_fragment);
+        mTopPanel = view.findViewById(R.id.topPanel);
+        mPopupArea = view.findViewById(R.id.popupArea);
+        mSkipOverlay = view.findViewById(R.id.skip_overlay);
+        if (mTopPanel != null && mTopPanel.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+            mOriginalTopPanelMargin = ((FrameLayout.LayoutParams) mTopPanel.getLayoutParams()).topMargin;
+        }
+        if (mContentFrame != null) {
+            mContentFrame.addOnLayoutChangeListener(mContentFrameLayoutListener);
+        }
         mExoPlayerView.setPlayer(mExoPlayer);
         int strokeColor = userPreferences.get(UserPreferences.Companion.getSubtitleTextStrokeColor()).intValue();
         int textWeight = userPreferences.get(UserPreferences.Companion.getSubtitlesTextWeight());
@@ -292,6 +323,54 @@ public class VideoManager {
             case STRETCH:
                 mExoPlayerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FILL);
                 break;
+        }
+    }
+
+    public void setVideoAlignment(@NonNull VideoAlignment alignment) {
+        mVideoAlignment = alignment;
+        if (mContentFrame != null && mContentFrame.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) mContentFrame.getLayoutParams();
+            params.gravity = alignment.getGravity();
+            mContentFrame.setLayoutParams(params);
+        }
+        updateOverlayBounds();
+    }
+
+    private void updateOverlayBounds() {
+        if (isContracted || mContentFrame == null) return;
+
+        int topInset = 0;
+        int bottomInset = 0;
+        if (mVideoAlignment != VideoAlignment.CENTER) {
+            int parentHeight = mExoPlayerView.getHeight();
+            int contentTop = mContentFrame.getTop();
+            int contentBottom = mContentFrame.getBottom();
+            if (parentHeight > 0 && contentBottom > contentTop) {
+                if (mVideoAlignment == VideoAlignment.TOP) {
+                    bottomInset = Math.max(0, parentHeight - contentBottom);
+                } else if (mVideoAlignment == VideoAlignment.BOTTOM) {
+                    topInset = Math.max(0, contentTop);
+                }
+            }
+        }
+
+        applyVerticalMargins(mLeanbackOverlay, topInset, bottomInset, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        applyVerticalMargins(mSkipOverlay, topInset, bottomInset, null);
+        applyVerticalMargins(mPopupArea, 0, bottomInset, null);
+        applyVerticalMargins(mTopPanel, mOriginalTopPanelMargin + topInset, 0, null);
+    }
+
+    private static void applyVerticalMargins(@Nullable View view, int topMargin, int bottomMargin, @Nullable Integer gravity) {
+        if (view == null || !(view.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) view.getLayoutParams();
+        boolean gravityChanged = gravity != null && params.gravity != gravity;
+        if (params.topMargin != topMargin || params.bottomMargin != bottomMargin || gravityChanged) {
+            params.topMargin = topMargin;
+            params.bottomMargin = bottomMargin;
+            if (gravity != null) {
+                params.gravity = gravity;
+            }
+            view.setLayoutParams(params);
         }
     }
 
@@ -608,6 +687,9 @@ public class VideoManager {
 
     private void releasePlayer() {
         _helper.setScreensaverLock(false);
+        if (mContentFrame != null) {
+            mContentFrame.removeOnLayoutChangeListener(mContentFrameLayoutListener);
+        }
         if (mExoPlayer != null) {
             mExoPlayerView.setPlayer(null);
             mExoPlayer.release();
@@ -653,6 +735,7 @@ public class VideoManager {
         mExoPlayerView.invalidate();
 
         isContracted = false;
+        mExoPlayerView.post(this::updateOverlayBounds);
     }
 
     private Runnable progressLoop;
