@@ -142,7 +142,7 @@ fun Navigation() {
 		}
 
 		NavigationButton(
-			onClick = {},
+			onClick = { router.push(Routes.LIBRARIES) },
 			prefix = {
 				Icon(painterResource(R.drawable.ic_more), contentDescription = null)
 			},

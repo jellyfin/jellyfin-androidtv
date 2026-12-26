@@ -10,14 +10,17 @@ import org.jellyfin.androidtv.ui.navigation.RouteComposable
 import org.jellyfin.androidtv.ui.settings.compat.rememberPreference
 import org.jellyfin.androidtv.ui.v2.composable.Navigation
 import org.jellyfin.androidtv.ui.v2.composable.NavigationLayout
+import org.jellyfin.androidtv.ui.v2.screen.LibrariesScreen
 import org.koin.compose.koinInject
 
 object Routes {
 	const val MAIN = "/"
+	const val LIBRARIES = "/libraries"
 }
 
 val routes = mapOf<String, RouteComposable>(
 	Routes.MAIN to { TemporaryMainScreen() },
+	Routes.LIBRARIES to { LibrariesScreen() },
 )
 
 @Composable
