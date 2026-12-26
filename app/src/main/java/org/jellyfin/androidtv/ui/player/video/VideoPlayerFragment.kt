@@ -35,6 +35,9 @@ class VideoPlayerFragment : Fragment() {
 		playbackManager.queue.clear()
 		playbackManager.queue.addSupplier(queueSupplier)
 
+		// Reset playback speed to 1x
+		playbackManager.state.setSpeed(1f)
+
 		// Set position
 		arguments?.getInt(EXTRA_POSITION)?.milliseconds?.let {
 			lifecycleScope.launch {
