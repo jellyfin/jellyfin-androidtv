@@ -167,7 +167,13 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
                 sortOptions.put(7, new SortOption(getString(R.string.lbl_date_episode_added), ItemSortBy.DATE_LAST_CONTENT_ADDED, SortOrder.DESCENDING));
             } else {
                 sortOptions.put(6, new SortOption(getString(R.string.lbl_last_played), ItemSortBy.DATE_PLAYED, SortOrder.DESCENDING));
-                if (mFolder.getCollectionType() == CollectionType.MOVIES) {
+                CollectionType collectionType = mFolder.getCollectionType();
+                // Runtime is useful for any video content, including plain folders and mixed libraries (no collection type)
+                if (collectionType == null
+                        || collectionType == CollectionType.UNKNOWN
+                        || collectionType == CollectionType.MOVIES
+                        || collectionType == CollectionType.HOMEVIDEOS
+                        || collectionType == CollectionType.MUSICVIDEOS) {
                     sortOptions.put(7, new SortOption(getString(R.string.lbl_runtime), ItemSortBy.RUNTIME, SortOrder.ASCENDING));
                 }
             }
