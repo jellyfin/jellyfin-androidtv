@@ -15,6 +15,7 @@ import org.jellyfin.androidtv.preference.constant.HdrOverrideMode
 import org.jellyfin.androidtv.preference.constant.NextUpBehavior
 import org.jellyfin.androidtv.preference.constant.RefreshRateSwitchingBehavior
 import org.jellyfin.androidtv.preference.constant.StillWatchingBehavior
+import org.jellyfin.androidtv.preference.constant.VideoLoopMode
 import org.jellyfin.androidtv.preference.constant.WatchedIndicatorBehavior
 import org.jellyfin.androidtv.preference.constant.ZoomMode
 import org.jellyfin.androidtv.ui.playback.segment.MediaSegmentAction
@@ -200,6 +201,16 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		 * Use new experimental composed based UI rewrite
 		 */
 		var experimentalUiEnabled = booleanPreference("ui_v2", false)
+
+		/**
+		 * Show the repeat button in the video player
+		 */
+		var videoRepeatButtonEnabled = booleanPreference("video_repeat_button", true)
+
+		/**
+		 * Centrally stored video loop mode selected next to the Play button.
+		 */
+		var videoLoopMode = enumPreference("video_loop_mode", VideoLoopMode.OFF)
 
 		/**
 		 * When to show the clock.

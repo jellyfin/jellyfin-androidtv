@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.preference.UserPreferences
+import org.jellyfin.androidtv.preference.constant.VideoLoopMode
 import org.jellyfin.androidtv.ui.base.Icon
 import org.jellyfin.androidtv.ui.base.LocalTextStyle
 import org.jellyfin.androidtv.ui.base.Text
@@ -41,6 +43,7 @@ import org.jellyfin.androidtv.ui.composable.rememberPlayerPositionInfo
 import org.jellyfin.androidtv.ui.player.base.PlayerSeekbar
 import org.jellyfin.playback.core.PlaybackManager
 import org.jellyfin.playback.core.model.PlayState
+import org.jellyfin.playback.core.model.RepeatMode
 import org.jellyfin.playback.core.queue.queue
 import org.koin.compose.koinInject
 import kotlin.time.Duration
@@ -53,6 +56,7 @@ fun VideoPlayerControls(
 	onPlaybackInfoClick: () -> Unit = {},
 ) {
 	val playState by playbackManager.state.playState.collectAsState()
+	val userPreferences = koinInject<UserPreferences>()
 
 	Column(
 		verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
@@ -66,6 +70,7 @@ fun VideoPlayerControls(
 			PlayPauseButton(playbackManager, playState)
 			RewindButton(playbackManager)
 			FastForwardButton(playbackManager)
+			if (userPreferences[UserPreferences.videoRepeatButtonEnabled]) RepeatButton(playbackManager)
 
 			Spacer(Modifier.weight(1f))
 
@@ -162,6 +167,54 @@ private fun FastForwardButton(
 		imageVector = ImageVector.vectorResource(R.drawable.ic_fast_forward),
 		contentDescription = stringResource(R.string.fast_forward),
 	)
+}
+
+@Composable
+private fun RepeatButton(
+	playbackManager: PlaybackManager,
+) {
+	val repeatMode by playbackManager.state.repeatMode.collectAsState()
+	val userPreferences = koinInject<UserPreferences>()
+
+	IconButton(
+		onClick = {
+			val queueSize = playbackManager.queue.estimatedSize
+			val nextMode = if (queueSize > 1) {
+				when (repeatMode) {
+					RepeatMode.NONE -> RepeatMode.REPEAT_ENTRY_INFINITE
+					RepeatMode.REPEAT_ENTRY_INFINITE -> RepeatMode.REPEAT_QUEUE_INFINITE
+					else -> RepeatMode.NONE
+				}
+			} else {
+				if (repeatMode == RepeatMode.NONE) RepeatMode.REPEAT_ENTRY_INFINITE else RepeatMode.NONE
+			}
+
+			playbackManager.state.setRepeatMode(nextMode)
+
+			// Keep the central loop mode preference in sync with the OSD button
+			userPreferences[UserPreferences.videoLoopMode] = when (nextMode) {
+				RepeatMode.NONE -> VideoLoopMode.OFF
+				RepeatMode.REPEAT_ENTRY_INFINITE -> VideoLoopMode.SINGLE
+				RepeatMode.REPEAT_QUEUE_INFINITE ->
+					if (userPreferences[UserPreferences.videoLoopMode] == VideoLoopMode.SEASON) VideoLoopMode.SEASON
+					else VideoLoopMode.SERIES
+				RepeatMode.REPEAT_ENTRY_ONCE -> userPreferences[UserPreferences.videoLoopMode]
+			}
+		},
+	) {
+		Icon(
+			imageVector = ImageVector.vectorResource(
+				when (repeatMode) {
+					RepeatMode.REPEAT_ENTRY_INFINITE -> R.drawable.ic_repeat_one
+					RepeatMode.REPEAT_QUEUE_INFINITE -> R.drawable.ic_loop
+					else -> R.drawable.ic_repeat_one
+				}
+			),
+			contentDescription = stringResource(R.string.lbl_repeat),
+			tint = if (repeatMode != RepeatMode.NONE) Color(0xFF00A4DC)
+			else LocalTextStyle.current.color.copy(alpha = 0.45f),
+		)
+	}
 }
 
 @Composable

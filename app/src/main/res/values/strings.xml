@@ -238,6 +238,11 @@
     <string name="lbl_kids">Kids</string>
     <string name="lbl_recent_recordings">Recent recordings</string>
     <string name="lbl_repeat">Repeat</string>
+    <string name="lbl_repeat_button_description">Show repeat button in video player</string>
+    <string name="lbl_loop_off">Loop: Off</string>
+    <string name="lbl_loop_single">Loop (1)</string>
+    <string name="lbl_loop_season">Season Loop</string>
+    <string name="lbl_loop_series">Series Loop</string>
     <string name="lbl_new">New</string>
     <string name="lbl_live">Live</string>
     <string name="lbl_schedule">Schedule</string>
