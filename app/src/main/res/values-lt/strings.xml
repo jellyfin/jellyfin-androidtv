@@ -22,7 +22,7 @@
     <string name="lbl_by_letter">Pagal raidę</string>
     <string name="lbl_views">Peržiūros</string>
     <string name="lbl_on_now">Dabar rodoma</string>
-    <string name="lbl_next_up">Toliau</string>
+    <string name="lbl_next_up">Kitas</string>
     <string name="lbl_continue_watching">Žiūrėti toliau</string>
     <string name="lbl_settings">Parinktys</string>
     <string name="chapters">Skyriai</string>
@@ -235,7 +235,7 @@
     <string name="always_authenticate_description">Įjungiant šią funkcija bus išjungtas automatinis prisijungimas</string>
     <string name="license_description">Aprašymas</string>
     <string name="home_section_library">Mano medija</string>
-    <string name="home_section_next_up">Toliau</string>
+    <string name="home_section_next_up">Kitas</string>
     <string name="episode_missing_message">Šio epizodo jūsų bibliotekoje nėra. Ar norite jį praleisti ir pereiti prie kito?</string>
     <string name="pref_subtitles">Subtitrai</string>
     <string name="lbl_bitstream_ac3">Bitstream Dolby Digital garsas</string>
@@ -341,7 +341,7 @@
     <string name="lbl_just_this_once">Tik šį kartą</string>
     <string name="lbl_resume_preroll">Tęsti iš anksto</string>
     <string name="lbl_live_broadcasts">Tiesioginės transliacijos</string>
-    <string name="pref_next_up_timeout_title">Užrašo Toliau rodymo laikas</string>
+    <string name="pref_next_up_timeout_title">Užrašo Kitas rodymo laikas</string>
     <string name="pref_audio_track_button">Garso takelio mygtukas</string>
     <string name="pref_subtitle_track_button">Subtitrų takelio mygtukas</string>
     <string name="no_player">Nėra leistuvo</string>
@@ -393,7 +393,7 @@
     <string name="server_issue_ssl_handshake">SSL jungimasis nepavyko</string>
     <string name="pref_direct_stream_live_off">Transkodavimas naudojamas kai būtina</string>
     <string name="home_section_resume_book">Skaityti toliau</string>
-    <string name="pref_playback_description">Vaizdo įrašai, subtitrai, tiesioginė TV, toliau</string>
+    <string name="pref_playback_description">Vaizdo įrašai, subtitrai, tiesioginė TV, kiti</string>
     <string name="input_password">Slaptažodis</string>
     <string name="action_use_password">Naudoti slaptažodį</string>
     <string name="action_use_quickconnect">Naudoti greitą prisijungimą</string>
@@ -599,7 +599,7 @@
     <string name="settings">Nustatymai</string>
     <string name="settings_description">Redaguokite programėlę pagal save</string>
     <string name="copied_to_clipboard">Nukopijuota į iškarpinę</string>
-    <string name="pref_playback_next_up">Toliau</string>
+    <string name="pref_playback_next_up">Kitas</string>
     <string name="pref_customization_subtitles">Subtitrai</string>
     <string name="lbl_date_episode_added">Epizodo pridėjimo data</string>
     <string name="playback_info">Atkūrimo informacija</string>
@@ -712,4 +712,5 @@
     <string name="tv_provider_enabled">Integracija su Android TV pagrindiniu ekranu</string>
     <string name="tv_provider_enabled_description">Rodyti Jellyfin kanalus ir rekomendacijas Android TV pagrindiniame ekrane</string>
     <string name="lbl_3d">3D</string>
+    <string name="more">Daugiau</string>
 </resources>
