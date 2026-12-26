@@ -13,7 +13,6 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.launchIn
@@ -44,6 +43,7 @@ class MainActivity : FragmentActivity() {
 	private val sessionRepository by inject<SessionRepository>()
 	private val userRepository by inject<UserRepository>()
 	private val interactionTrackerViewModel by viewModel<InteractionTrackerViewModel>()
+	private val userPreferences by inject<UserPreferences>()
 	private val workManager by inject<WorkManager>()
 	private val userPreferences by inject<UserPreferences>()
 
@@ -111,7 +111,9 @@ class MainActivity : FragmentActivity() {
 	override fun onStop() {
 		super.onStop()
 
-		workManager.enqueue(OneTimeWorkRequestBuilder<LeanbackChannelWorker>().build())
+		if (LeanbackChannelWorker.isAvailable(this) && userPreferences[UserPreferences.tvProviderEnabled]) {
+			LeanbackChannelWorker.enqueueOneTime(workManager)
+		}
 
 		lifecycleScope.launch(Dispatchers.IO) {
 			Timber.i("MainActivity stopped")
