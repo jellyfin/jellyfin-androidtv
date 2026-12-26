@@ -47,6 +47,7 @@ public class TvManager {
     private static HashMap<UUID, ArrayList<BaseItemDto>> mProgramsDict = new HashMap<>();
     private static LocalDateTime needLoadTime;
     private static boolean forceReload;
+    private static boolean programsLoadFailed;
 
     public static UUID getLastLiveTvChannel() {
         return Utils.uuidOrNull(KoinJavaComponent.<SystemPreferences>get(SystemPreferences.class).get(SystemPreferences.Companion.getLiveTvLastChannel()));
@@ -73,6 +74,8 @@ public class TvManager {
     }
 
     public static boolean shouldForceReload() { return forceReload; }
+
+    public static boolean didProgramsLoadFail() { return programsLoadFailed; }
 
     public static int getAllChannelsIndex(UUID id) {
         if (allChannels == null) return -1;
@@ -114,7 +117,6 @@ public class TvManager {
         if (allChannels != null) {
             channelIds = new UUID[allChannels.size()];
             UUID last = getLastLiveTvChannel();
-            if (last == null) return ndx;
             int i = 0;
             for (BaseItemDto channel : allChannels) {
                 channelIds[i++] = channel.getId();
@@ -132,6 +134,7 @@ public class TvManager {
         endNdx = endNdx > channelIds.length ? channelIds.length : endNdx+1; //array copy range final ndx is exclusive
 
         TvManagerHelperKt.getPrograms(fragment, Arrays.copyOfRange(channelIds, startNdx, endNdx), startTimeRounded, endTimeRounded, programs -> {
+            programsLoadFailed = programs == null;
             if (programs != null) {
                 Timber.d("*** About to build dictionary");
                 buildProgramsDict(programs, startTime);
@@ -139,6 +142,8 @@ public class TvManager {
 
                 outerResponse.onResponse();
             } else {
+                Timber.w("Unable to load programs, clearing cached guide data");
+                mProgramsDict = new HashMap<>();
                 outerResponse.onResponse();
             }
 

@@ -354,7 +354,7 @@ public class LiveTvGuideFragment extends Fragment implements LiveTvGuide, View.O
                     playbackHelper.getValue().retrieveAndPlay(mSelectedProgram.getChannelId(), false, requireContext());
                     return true;
                 }
-
+                break;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
                 if (requireActivity().getCurrentFocus() instanceof ProgramGridCell
                         && mSelectedProgramView != null
@@ -590,9 +590,17 @@ public class LiveTvGuideFragment extends Fragment implements LiveTvGuide, View.O
                 mProgramRows.addView(new GuidePagingButton(requireContext(), LiveTvGuideFragment.this, mCurrentDisplayChannelEndNdx + 1, label));
             }
 
-            mChannelStatus.setText(displayedChannels+" of "+mAllChannels.size()+" channels");
-            mFilterStatus.setText(mFilters.toString() + " for "+getGuideHours()+" hours");
-            mFilterStatus.setTextColor(mFilters.any() ? Color.WHITE : Color.GRAY);
+            mChannelStatus.setText(getString(R.string.lbl_guide_channels_count, displayedChannels, mAllChannels.size()));
+            if (TvManager.didProgramsLoadFail()) {
+                mFilterStatus.setText(R.string.msg_guide_load_failed);
+                mFilterStatus.setTextColor(Color.WHITE);
+            } else if (displayedChannels == 0 && mFilters.any()) {
+                mFilterStatus.setText(R.string.msg_guide_no_matches);
+                mFilterStatus.setTextColor(Color.WHITE);
+            } else {
+                mFilterStatus.setText(getString(R.string.lbl_guide_status, mFilters.getDescription(requireContext()), getGuideHours()));
+                mFilterStatus.setTextColor(mFilters.any() ? Color.WHITE : Color.GRAY);
+            }
 
             mResetButton.setVisibility(mCurrentGuideStart.isAfter(LocalDateTime.now()) ? View.VISIBLE : View.GONE); // show reset button if paged ahead
 
@@ -623,7 +631,7 @@ public class LiveTvGuideFragment extends Fragment implements LiveTvGuide, View.O
                         getContext(),
                         channelId,
                         mCurrentGuideStart.plusMinutes(30l * slot),
-                        mCurrentGuideEnd.plusMinutes(30l * (slot + 1))
+                        mCurrentGuideStart.plusMinutes(30l * (slot + 1))
                 );
 
                 ProgramGridCell cell = new ProgramGridCell(requireContext(), this, empty, false);
@@ -661,7 +669,7 @@ public class LiveTvGuideFragment extends Fragment implements LiveTvGuide, View.O
                 ProgramGridCell cell = new ProgramGridCell(requireContext(), this, empty, false);
                 cell.setId(currentCellId++);
                 cell.setLayoutParams(new ViewGroup.LayoutParams(((Long) ((start.toInstant(ZoneOffset.UTC).toEpochMilli() - prevEnd.toInstant(ZoneOffset.UTC).toEpochMilli()) / 60000)).intValue() * guideRowWidthPerMinPx, guideRowHeightPx));
-                if (prevEnd == mCurrentGuideStart) {
+                if (prevEnd.equals(mCurrentGuideStart)) {
                     cell.setFirst();
                 }
                 programRow.addView(cell);
@@ -674,10 +682,10 @@ public class LiveTvGuideFragment extends Fragment implements LiveTvGuide, View.O
                 ProgramGridCell program = new ProgramGridCell(requireContext(), this, item, false);
                 program.setId(currentCellId++);
                 program.setLayoutParams(new ViewGroup.LayoutParams(duration.intValue() * guideRowWidthPerMinPx, guideRowHeightPx));
-                if (start == mCurrentGuideStart) {
+                if (start.equals(mCurrentGuideStart)) {
                     program.setFirst();
                 }
-                if (end == mCurrentGuideEnd) {
+                if (end.equals(mCurrentGuideEnd)) {
                     program.setLast();
                 }
 
@@ -698,6 +706,7 @@ public class LiveTvGuideFragment extends Fragment implements LiveTvGuide, View.O
             ProgramGridCell cell = new ProgramGridCell(requireContext(), this, empty, false);
             cell.setId(currentCellId++);
             cell.setLayoutParams(new ViewGroup.LayoutParams(((Long)((mCurrentGuideEnd.toInstant(ZoneOffset.UTC).toEpochMilli() - prevEnd.toInstant(ZoneOffset.UTC).toEpochMilli()) / 60000)).intValue() * guideRowWidthPerMinPx, guideRowHeightPx));
+            cell.setLast();
             programRow.addView(cell);
         }
 

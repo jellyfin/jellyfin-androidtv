@@ -310,6 +310,12 @@
     <string name="episode_missing_message">This episode is missing from your library.  Would you like to skip it and continue to the next one?</string>
     <string name="episode_missing_message_2">This episode is missing from your library.  Playback will stop.</string>
     <string name="lbl_load_guide_data">Load guide data</string>
+    <string name="lbl_guide_channels_count">%1$d of %2$d channels</string>
+    <string name="lbl_guide_status">%1$s for %2$d hours</string>
+    <string name="msg_guide_filtered">Content filtered. Showing channels with %1$s</string>
+    <string name="msg_guide_unfiltered">Showing all programs</string>
+    <string name="msg_guide_no_matches">No channels match the current filters. Press the menu button to change them.</string>
+    <string name="msg_guide_load_failed">Unable to load the guide data. Check the connection to the server and try again.</string>
     <string name="msg_live_tv_next">Load next %1$d hours?"</string>
     <string name="msg_live_tv_prev">Load prev %1$d hours?"</string>
     <string name="seek_error">Unable to seek</string>
