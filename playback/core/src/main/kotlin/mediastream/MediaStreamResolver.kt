@@ -7,9 +7,8 @@ import org.jellyfin.playback.core.queue.QueueEntry
  */
 interface MediaStreamResolver {
 	/**
-	 * @return [PlayableMediaStream] or null if no stream can be determined by this resolver
+	 * Resolve the [MediaStream] for a [QueueEntry] and set is on the entries [QueueEntry.mediaStream] element.
+	 * Leave the entry unchanged if no stream can be resolved.
 	 */
-	suspend fun getStream(
-		queueEntry: QueueEntry,
-	): PlayableMediaStream?
+	suspend fun resolveStream(queueEntry: QueueEntry)
 }

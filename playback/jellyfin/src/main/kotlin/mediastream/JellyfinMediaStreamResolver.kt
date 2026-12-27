@@ -1,8 +1,11 @@
 package org.jellyfin.playback.jellyfin.mediastream
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.jellyfin.playback.core.mediastream.MediaConversionMethod
 import org.jellyfin.playback.core.mediastream.MediaStreamResolver
 import org.jellyfin.playback.core.mediastream.PlayableMediaStream
+import org.jellyfin.playback.core.mediastream.mediaStream
 import org.jellyfin.playback.core.queue.QueueEntry
 import org.jellyfin.playback.jellyfin.queue.baseItem
 import org.jellyfin.playback.jellyfin.queue.mediaSourceId
@@ -24,13 +27,15 @@ class JellyfinMediaStreamResolver(
 		private val supportedMediaTypes = arrayOf(MediaType.VIDEO, MediaType.AUDIO)
 	}
 
-	override suspend fun getStream(queueEntry: QueueEntry): PlayableMediaStream? {
+	override suspend fun resolveStream(queueEntry: QueueEntry) {
 		val baseItem = queueEntry.baseItem
-		if (baseItem == null || !supportedMediaTypes.contains(baseItem.mediaType)) return null
+		if (baseItem == null || !supportedMediaTypes.contains(baseItem.mediaType)) return
 
-		val mediaInfo = getPlaybackInfo(baseItem, queueEntry.mediaSourceId)
+		val mediaInfo = withContext(Dispatchers.IO) {
+			getPlaybackInfo(baseItem, queueEntry.mediaSourceId)
+		}
 
-		return when {
+		val stream = when {
 			// Direct play video
 			mediaInfo.mediaSource.supportsDirectPlay && baseItem.mediaType == MediaType.VIDEO -> mediaInfo.toStream(
 				queueEntry = queueEntry,
@@ -74,8 +79,11 @@ class JellyfinMediaStreamResolver(
 			)
 
 			// No compatible stream found
-			else -> null
+			else -> return
 		}
+
+		queueEntry.mediaSource = mediaInfo.mediaSource
+		queueEntry.mediaStream = stream
 	}
 
 	private suspend fun getPlaybackInfo(

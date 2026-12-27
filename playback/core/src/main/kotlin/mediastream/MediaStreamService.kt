@@ -5,7 +5,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
-import kotlinx.coroutines.withContext
 import org.jellyfin.playback.core.plugin.PlayerService
 import org.jellyfin.playback.core.queue.QueueEntry
 import org.jellyfin.playback.core.queue.queue
@@ -38,17 +37,19 @@ internal class MediaStreamService(
 	}
 
 	private suspend fun QueueEntry.ensureMediaStream(): Boolean {
-		mediaStream = mediaStream ?: mediaStreamResolvers.firstNotNullOfOrNull { resolver ->
+		if (mediaStream != null) return true
+
+		for (resolver in mediaStreamResolvers) {
 			runCatching {
-				withContext(Dispatchers.IO) {
-					resolver.getStream(this@ensureMediaStream)
-				}
+				resolver.resolveStream(this@ensureMediaStream)
 			}.onFailure {
 				Timber.e(it, "Media stream resolver failed for $this")
-			}.getOrNull()
+			}
+
+			if (mediaStream != null) return true
 		}
 
-		return mediaStream != null
+		return false
 	}
 
 	private fun QueueEntry.ensurePreloadTimedEvent() {
