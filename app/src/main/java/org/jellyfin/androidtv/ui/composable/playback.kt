@@ -20,6 +20,7 @@ import org.jellyfin.playback.core.queue.queue
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -32,20 +33,26 @@ fun rememberQueueEntry(
 @Composable
 fun rememberPlayerPositionInfo(
 	playbackManager: PlaybackManager = koinInject(),
-	precision: Duration = 1.seconds
+	precision: Duration = 1.seconds,
 ): MutableState<PositionInfo> {
 	val playState by playbackManager.state.playState.collectAsState()
-	val playing = playState == PlayState.PLAYING
 
-	val positionInfo = remember { mutableStateOf(playbackManager.state.positionInfo) }
+	val positionInfo = remember(playbackManager) { mutableStateOf(playbackManager.state.positionInfo) }
 
-	LaunchedEffect(playing, precision) {
-		val precisionMs = precision.inWholeMilliseconds
+	LaunchedEffect(playbackManager, playState, precision) {
+		val precisionMs = precision.inWholeMilliseconds.coerceAtLeast(1L)
 
-		while (playing) {
-			positionInfo.value = playbackManager.state.positionInfo
+		while (true) {
+			val position = playbackManager.state.positionInfo
+			positionInfo.value = position
 
-			delay(precisionMs - (positionInfo.value.active.inWholeMilliseconds % precisionMs))
+			val delayDuration = when (playState) {
+				PlayState.PLAYING -> (precisionMs - position.active.inWholeMilliseconds % precisionMs).milliseconds
+				PlayState.PAUSED -> precisionMs.milliseconds
+				else -> break
+			}
+
+			delay(delayDuration)
 		}
 	}
 
