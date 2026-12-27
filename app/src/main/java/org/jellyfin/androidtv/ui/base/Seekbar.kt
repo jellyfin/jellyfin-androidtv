@@ -16,12 +16,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -66,12 +68,16 @@ fun Seekbar(
 	onSeek: ((progress: Duration) -> Unit)? = null,
 	enabled: Boolean = true,
 	colors: SeekbarColors = SeekbarDefaults.colors(),
+	boundaries: List<Duration> = emptyList(),
 ) {
 	val durationMs = duration.inWholeMilliseconds.toFloat().coerceAtLeast(1f)
 	val progressPercentage = progress.inWholeMilliseconds.toFloat() / durationMs
 	val bufferPercentage = buffer.inWholeMilliseconds.toFloat() / durationMs
 	val seekForwardPercentage = seekForwardAmount.inWholeMilliseconds.toFloat() / durationMs
 	val seekRewindPercentage = seekRewindAmount.inWholeMilliseconds.toFloat() / durationMs
+	val boundariesPercentage = remember(boundaries, durationMs) {
+		boundaries.map { it.inWholeMilliseconds.toFloat() / durationMs }
+	}
 
 	Seekbar(
 		modifier = modifier,
@@ -84,6 +90,7 @@ fun Seekbar(
 		onSeek = if (onSeek == null) null else { progress -> onSeek(progress.toDouble() * duration) },
 		enabled = enabled,
 		colors = colors,
+		boundaries = boundariesPercentage,
 	)
 }
 
@@ -99,6 +106,7 @@ fun Seekbar(
 	onSeek: ((progress: Float) -> Unit)? = null,
 	enabled: Boolean = true,
 	colors: SeekbarColors = SeekbarDefaults.colors(),
+	boundaries: List<Float> = emptyList(),
 ) {
 	val coroutineScope = rememberCoroutineScope()
 	val focused by interactionSource.collectIsFocusedAsState()
@@ -106,6 +114,17 @@ fun Seekbar(
 	val visibleProgress = progressOverride ?: progress
 	val knobAlpha by animateFloatAsState(if (focused) 1f else 0f)
 	var scrubCancelJob by remember { mutableStateOf<Job?>(null) }
+	val segmentEnds = remember(boundaries) {
+		boundaries
+			// Remvoe invalid boundaries (not >0% or <100%)
+			.filter { it > 0f && it < 1f }
+			// Remove duplicates
+			.distinct()
+			// Sort by lowest to highest
+			.sorted()
+			// Add end value
+			.plus(1f)
+	}
 
 	Box(
 		modifier = modifier
@@ -148,33 +167,49 @@ fun Seekbar(
 			.focusable(interactionSource = interactionSource, enabled = enabled)
 			.drawWithContent {
 				val barCornerRadius = CornerRadius(size.minDimension, size.minDimension)
+				val halfSegmentGap = 1.dp.toPx()
+				val bufferX = buffer * size.width
+				val progressX = visibleProgress * size.width
 
-				// Background bar
-				drawRoundRect(
-					color = colors.backgroundColor,
-					cornerRadius = barCornerRadius,
-				)
+				var startX = 0f
+				for (segmentEnd in segmentEnds) {
+					val endX = segmentEnd * size.width
+					val gapInset = minOf(halfSegmentGap, (endX - startX) / 4f)
+					val left = if (startX == 0f) startX else startX + gapInset
+					val right = if (segmentEnd == 1f) endX else endX - gapInset
+					startX = endX
 
-				// Buffer bar
-				if (buffer > 0f) {
+					val segmentWidth = right - left
+					// Skip invisible segments
+					if (segmentWidth <= 0f) continue
+
+					val topLeft = Offset(x = left, y = 0f)
 					drawRoundRect(
-						color = colors.bufferColor,
-						size = size.copy(
-							width = buffer * size.width,
-						),
+						color = colors.backgroundColor,
+						topLeft = topLeft,
+						size = size.copy(width = segmentWidth),
 						cornerRadius = barCornerRadius,
 					)
-				}
 
-				// Progress bar
-				if (visibleProgress > 0f) {
-					drawRoundRect(
-						color = colors.progressColor,
-						size = size.copy(
-							width = visibleProgress * size.width,
-						),
-						cornerRadius = barCornerRadius,
-					)
+					val bufferWidth = minOf(bufferX, right) - left
+					if (bufferWidth > 0f) {
+						drawRoundRect(
+							color = colors.bufferColor,
+							topLeft = topLeft,
+							size = size.copy(width = bufferWidth),
+							cornerRadius = barCornerRadius,
+						)
+					}
+
+					val progressWidth = minOf(progressX, right) - left
+					if (progressWidth > 0f) {
+						drawRoundRect(
+							color = colors.progressColor,
+							topLeft = topLeft,
+							size = size.copy(width = progressWidth),
+							cornerRadius = barCornerRadius,
+						)
+					}
 				}
 
 				// Progress knob
@@ -182,7 +217,7 @@ fun Seekbar(
 					color = colors.knobColor,
 					alpha = knobAlpha,
 					center = center.copy(
-						x = visibleProgress * size.width,
+						x = progressX,
 					),
 					radius = size.minDimension * 2,
 				)
