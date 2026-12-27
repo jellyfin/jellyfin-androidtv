@@ -19,6 +19,7 @@ import org.jellyfin.androidtv.data.repository.ExternalAppRepository
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.base.LocalShapes
 import org.jellyfin.androidtv.ui.base.Text
+import org.jellyfin.androidtv.ui.base.form.Checkbox
 import org.jellyfin.androidtv.ui.base.form.RadioButton
 import org.jellyfin.androidtv.ui.base.list.ListButton
 import org.jellyfin.androidtv.ui.base.list.ListMessage
@@ -97,6 +98,27 @@ fun SettingsPlaybackPlayerScreen() {
 				},
 				modifier = Modifier
 					.focusKey("player_new", initialFocus = currentExternalPlayer == null && playbackRewriteVideoEnabled)
+			)
+		}
+
+		item {
+			var videoRepeatButtonEnabled by rememberPreference(userPreferences, UserPreferences.videoRepeatButtonEnabled)
+			ListButton(
+				leadingContent = {
+					Image(
+						painter = rememberAsyncImagePainter(R.drawable.ic_loop),
+						contentDescription = null,
+						modifier = Modifier
+							.size(32.dp)
+							.clip(LocalShapes.current.small)
+					)
+				},
+				headingContent = { Text(stringResource(R.string.lbl_repeat)) },
+				trailingContent = { Checkbox(checked = videoRepeatButtonEnabled) },
+				captionContent = { Text(stringResource(R.string.lbl_repeat_button_description)) },
+				onClick = { videoRepeatButtonEnabled = !videoRepeatButtonEnabled },
+				modifier = Modifier
+					.focusKey("video_repeat_button_enabled")
 			)
 		}
 

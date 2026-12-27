@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.data.repository.ItemRepository
 import org.jellyfin.androidtv.preference.UserPreferences
+import org.jellyfin.androidtv.preference.constant.VideoLoopMode
 import org.jellyfin.androidtv.ui.playback.PlaybackControllerContainer
 import org.jellyfin.androidtv.ui.playback.PlaybackLauncher
 import org.jellyfin.androidtv.util.PlaybackHelper
@@ -74,18 +75,44 @@ class SdkPlaybackHelper(
 		when (mainItem.type) {
 			BaseItemKind.EPISODE -> {
 				val seriesId = mainItem.seriesId
-				if (userPreferences[UserPreferences.mediaQueuingEnabled] && seriesId != null) {
-					val response by api.tvShowsApi.getEpisodes(
-						seriesId = seriesId,
-						startItemId = mainItem.id,
-						isMissing = false,
-						limit = ITEM_QUERY_LIMIT,
-						fields = ItemRepository.itemFields
-					)
+				val loopMode = userPreferences[UserPreferences.videoLoopMode]
+				when {
+					seriesId != null && mainItem.seasonId != null && loopMode == VideoLoopMode.SEASON -> {
+						val response by api.tvShowsApi.getEpisodes(
+							seriesId = seriesId,
+							seasonId = mainItem.seasonId,
+							isMissing = false,
+							limit = ITEM_QUERY_LIMIT,
+							fields = ItemRepository.itemFields
+						)
 
-					response.items
-				} else {
-					listOf(mainItem)
+						rotateToStart(response.items, mainItem.id).ifEmpty { listOf(mainItem) }
+					}
+
+					seriesId != null && loopMode == VideoLoopMode.SERIES -> {
+						val response by api.tvShowsApi.getEpisodes(
+							seriesId = seriesId,
+							isMissing = false,
+							limit = ITEM_QUERY_LIMIT,
+							fields = ItemRepository.itemFields
+						)
+
+						rotateToStart(response.items, mainItem.id).ifEmpty { listOf(mainItem) }
+					}
+
+					userPreferences[UserPreferences.mediaQueuingEnabled] && seriesId != null -> {
+						val response by api.tvShowsApi.getEpisodes(
+							seriesId = seriesId,
+							startItemId = mainItem.id,
+							isMissing = false,
+							limit = ITEM_QUERY_LIMIT,
+							fields = ItemRepository.itemFields
+						)
+
+						response.items
+					}
+
+					else -> listOf(mainItem)
 				}
 			}
 
@@ -101,15 +128,29 @@ class SdkPlaybackHelper(
 			}
 
 			BaseItemKind.SEASON -> {
-				val response by api.tvShowsApi.getEpisodes(
-					seriesId = requireNotNull(mainItem.seriesId),
-					seasonId = mainItem.id,
-					isMissing = false,
-					sortBy = if (shuffle) ItemSortBy.RANDOM else ItemSortBy.SORT_NAME,
-					limit = ITEM_QUERY_LIMIT,
-					fields = ItemRepository.itemFields,
-				)
-				response.items
+				val seriesId = mainItem.seriesId
+				val loopMode = userPreferences[UserPreferences.videoLoopMode]
+				if (loopMode == VideoLoopMode.SERIES && seriesId != null) {
+					val response by api.tvShowsApi.getEpisodes(
+						seriesId = seriesId,
+						isMissing = false,
+						limit = ITEM_QUERY_LIMIT,
+						fields = ItemRepository.itemFields,
+					)
+
+					val firstInSeason = response.items.firstOrNull { it.seasonId == mainItem.id }
+					if (firstInSeason != null) rotateToStart(response.items, firstInSeason.id) else response.items
+				} else {
+					val response by api.tvShowsApi.getEpisodes(
+						seriesId = requireNotNull(mainItem.seriesId),
+						seasonId = mainItem.id,
+						isMissing = false,
+						sortBy = if (shuffle) ItemSortBy.RANDOM else ItemSortBy.SORT_NAME,
+						limit = ITEM_QUERY_LIMIT,
+						fields = ItemRepository.itemFields,
+					)
+					response.items
+				}
 			}
 
 			BaseItemKind.FOLDER -> {
@@ -246,6 +287,11 @@ class SdkPlaybackHelper(
 				}
 			}
 		}
+	}
+
+	private fun rotateToStart(items: List<BaseItemDto>, targetId: UUID): List<BaseItemDto> {
+		val idx = items.indexOfFirst { it.id == targetId }
+		return if (idx > 0) items.drop(idx) + items.take(idx) else items
 	}
 
 	private suspend fun getParts(item: BaseItemDto): List<BaseItemDto> = buildList {

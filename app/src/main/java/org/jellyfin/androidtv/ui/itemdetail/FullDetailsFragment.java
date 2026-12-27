@@ -234,6 +234,10 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             backgroundService.getValue().setBackground(mBaseItem);
         }
 
+        if (loopButton != null && mBaseItem != null) {
+            FullDetailsFragmentHelperKt.updateVideoLoopButton(this, loopButton, mBaseItem);
+        }
+
         //Update information that may have changed - delay slightly to allow changes to take on the server
         new Handler().postDelayed(new Runnable() {
             @Override
@@ -763,6 +767,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
     TextUnderButton deleteButton = null;
     TextUnderButton moreButton;
     TextUnderButton playButton = null;
+    TextUnderButton loopButton = null;
     TextUnderButton trailerButton = null;
 
     private void addButtons(int buttonSize) {
@@ -789,6 +794,11 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             boolean isSeries = baseItem.getType() == BaseItemKind.SERIES;
             boolean isStarted = baseItem.getUserData().getPlayedPercentage() != null && baseItem.getUserData().getPlayedPercentage() > 0;
 
+            boolean isMusic = baseItem.getType() == BaseItemKind.MUSIC_ALBUM
+                    || baseItem.getType() == BaseItemKind.MUSIC_ARTIST
+                    || baseItem.getType() == BaseItemKind.AUDIO
+                    || (baseItem.getType() == BaseItemKind.PLAYLIST && MediaType.AUDIO.equals(baseItem.getMediaType()));
+
             playButton = TextUnderButton.create(requireContext(), R.drawable.ic_play, buttonSize, 2, getString(BaseItemExtensionsKt.isLiveTv(mBaseItem) ? R.string.lbl_tune_to_channel : Utils.getSafeValue(mBaseItem.isFolder(), false) ? R.string.lbl_play_all : R.string.lbl_play), new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -796,6 +806,11 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 }
             });
             mDetailsOverviewRow.addAction(playButton);
+
+            if (!BaseItemExtensionsKt.isLiveTv(mBaseItem) && !isMusic) {
+                loopButton = FullDetailsFragmentHelperKt.createVideoLoopButton(this, buttonSize, mBaseItem);
+                mDetailsOverviewRow.addAction(loopButton);
+            }
 
             if (isSeries && !isStarted) {
                 FullDetailsFragmentHelperKt.getNextUpEpisode(this, nextUpEpisode -> {
@@ -805,11 +820,6 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             } else {
                 handleResumeButtonAndFocus(null);
             }
-
-            boolean isMusic = baseItem.getType() == BaseItemKind.MUSIC_ALBUM
-                    || baseItem.getType() == BaseItemKind.MUSIC_ARTIST
-                    || baseItem.getType() == BaseItemKind.AUDIO
-                    || (baseItem.getType() == BaseItemKind.PLAYLIST && MediaType.AUDIO.equals(baseItem.getMediaType()));
 
             if (isMusic) {
                 queueButton = TextUnderButton.create(requireContext(), R.drawable.ic_add, buttonSize, 2, getString(R.string.lbl_add_to_queue), new View.OnClickListener() {

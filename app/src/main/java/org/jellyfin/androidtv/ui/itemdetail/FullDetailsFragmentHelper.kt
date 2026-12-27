@@ -12,6 +12,9 @@ import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.data.model.DataRefreshService
 import org.jellyfin.androidtv.data.repository.ItemMutationRepository
 import org.jellyfin.androidtv.data.repository.ItemRepository
+import org.jellyfin.androidtv.preference.UserPreferences
+import org.jellyfin.androidtv.preference.constant.VideoLoopMode
+import org.jellyfin.androidtv.ui.TextUnderButton
 import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.androidtv.util.TimeUtils
@@ -395,4 +398,76 @@ fun FullDetailsFragment.getLiveTvChannel(
 			callback(channel)
 		}
 	}
+}
+
+fun FullDetailsFragment.isSeriesLikeLoopItem(item: BaseItemDto): Boolean =
+	item.type == BaseItemKind.EPISODE || item.type == BaseItemKind.SEASON || item.type == BaseItemKind.SERIES
+
+private fun FullDetailsFragment.effectiveVideoLoopMode(item: BaseItemDto): VideoLoopMode {
+	val userPreferences by inject<UserPreferences>()
+	val stored = userPreferences[UserPreferences.videoLoopMode]
+	return if (isSeriesLikeLoopItem(item)) stored
+	else if (stored == VideoLoopMode.OFF) VideoLoopMode.OFF
+	else VideoLoopMode.SINGLE
+}
+
+fun FullDetailsFragment.updateVideoLoopButton(button: TextUnderButton, item: BaseItemDto) {
+	val effectiveMode = effectiveVideoLoopMode(item)
+
+	when (effectiveMode) {
+		VideoLoopMode.OFF -> {
+			button.setIcon(R.drawable.ic_repeat_one)
+			button.setLabel(getString(R.string.lbl_loop_off))
+			button.isActivated = false
+		}
+
+		VideoLoopMode.SINGLE -> {
+			button.setIcon(R.drawable.ic_repeat_one)
+			button.setLabel(getString(R.string.lbl_loop_single))
+			button.isActivated = true
+		}
+
+		VideoLoopMode.SEASON -> {
+			button.setIcon(R.drawable.ic_loop)
+			button.setLabel(getString(R.string.lbl_loop_season))
+			button.isActivated = true
+		}
+
+		VideoLoopMode.SERIES -> {
+			button.setIcon(R.drawable.ic_loop)
+			button.setLabel(getString(R.string.lbl_loop_series))
+			button.isActivated = true
+		}
+	}
+
+	// Keep the label clearly readable when the loop mode is active
+	button.binding.label.alpha = if (effectiveMode == VideoLoopMode.OFF) 0.7f else 1f
+}
+
+fun FullDetailsFragment.cycleVideoLoopMode(button: TextUnderButton, item: BaseItemDto) {
+	val userPreferences by inject<UserPreferences>()
+	val stored = userPreferences[UserPreferences.videoLoopMode]
+
+	val next = if (isSeriesLikeLoopItem(item)) {
+		when (stored) {
+			VideoLoopMode.OFF -> VideoLoopMode.SINGLE
+			VideoLoopMode.SINGLE -> VideoLoopMode.SEASON
+			VideoLoopMode.SEASON -> VideoLoopMode.SERIES
+			VideoLoopMode.SERIES -> VideoLoopMode.OFF
+		}
+	} else {
+		if (stored == VideoLoopMode.OFF) VideoLoopMode.SINGLE else VideoLoopMode.OFF
+	}
+
+	userPreferences[UserPreferences.videoLoopMode] = next
+	updateVideoLoopButton(button, item)
+}
+
+fun FullDetailsFragment.createVideoLoopButton(buttonSize: Int, item: BaseItemDto): TextUnderButton {
+	val button = TextUnderButton(requireContext())
+	button.setIcon(R.drawable.ic_repeat_one, buttonSize)
+	button.setPadding(2)
+	button.setOnClickListener { cycleVideoLoopMode(button, item) }
+	updateVideoLoopButton(button, item)
+	return button
 }

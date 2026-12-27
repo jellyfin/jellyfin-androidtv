@@ -83,7 +83,8 @@ class PlaySessionService(
 		get() = when (this) {
 			RepeatMode.NONE -> SdkRepeatMode.REPEAT_NONE
 			RepeatMode.REPEAT_ENTRY_ONCE -> SdkRepeatMode.REPEAT_ONE
-			RepeatMode.REPEAT_ENTRY_INFINITE -> SdkRepeatMode.REPEAT_ALL
+			RepeatMode.REPEAT_ENTRY_INFINITE -> SdkRepeatMode.REPEAT_ONE
+			RepeatMode.REPEAT_QUEUE_INFINITE -> SdkRepeatMode.REPEAT_ALL
 		}
 
 	suspend fun sendUpdateIfActive() {
