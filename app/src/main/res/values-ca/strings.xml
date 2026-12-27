@@ -709,4 +709,6 @@
     <string name="lbl_3d">3D</string>
     <string name="tv_provider_enabled">Integra amb la pantalla d\'inici de l\'Android TV</string>
     <string name="tv_provider_enabled_description">Mostra els canals i recomanacions de Jellyfin a la pantalla d\'inici de l\'Android TV</string>
+    <string name="playback_speed_value">%1$.2fx</string>
+    <string name="more">Més</string>
 </resources>
