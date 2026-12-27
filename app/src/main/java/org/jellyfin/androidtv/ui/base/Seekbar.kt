@@ -137,10 +137,19 @@ fun Seekbar(
 				val isKeyUp = it.type == KeyEventType.KeyUp
 				val isKeyDown = it.type == KeyEventType.KeyDown
 
+				val currentProgress = progressOverride ?: progress
 				val newProgress = when {
-					isKeyDown && isForward -> (visibleProgress + seekForwardAmount).coerceAtMost(1f)
-					isKeyDown && isRewind -> (visibleProgress - seekRewindAmount).coerceAtLeast(0f)
-					else -> visibleProgress
+					isKeyDown && isForward -> {
+						val nextBoundary = segmentEnds.firstOrNull { boundary -> boundary > currentProgress } ?: 1f
+						(currentProgress + seekForwardAmount).coerceAtMost(nextBoundary)
+					}
+
+					isKeyDown && isRewind -> {
+						val previousBoundary = segmentEnds.lastOrNull { boundary -> boundary < currentProgress } ?: 0f
+						(currentProgress - seekRewindAmount).coerceAtLeast(previousBoundary)
+					}
+
+					else -> currentProgress
 				}
 
 				if (isScrubbing && isKeyDown && onScrubbing != null) {
@@ -148,7 +157,7 @@ fun Seekbar(
 					onScrubbing(true)
 				}
 
-				if (visibleProgress != newProgress) {
+				if (currentProgress != newProgress) {
 					progressOverride = newProgress
 					if (onSeek != null) onSeek(newProgress)
 				}
