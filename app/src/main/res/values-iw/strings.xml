@@ -711,4 +711,6 @@
     <string name="tv_provider_enabled">שילוב במסך הבית של Android TV</string>
     <string name="tv_provider_enabled_description">הצגת ערוצים והמלצות של Jellyfin במסך הבית של Android TV</string>
     <string name="lbl_3d">3D</string>
+    <string name="more">עוד</string>
+    <string name="playback_speed_value">%1$.2fx</string>
 </resources>
