@@ -450,6 +450,7 @@
     <string name="item_deleted">Đã xóa %1$s</string>
     <string name="item_delete_confirm_title">Xóa mục</string>
     <plurals name="seconds">
+        <item quantity="one">%1$s giây</item>
         <item quantity="other">%1$s giây</item>
     </plurals>
     <plurals name="minutes">
