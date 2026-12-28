@@ -699,4 +699,6 @@
     <string name="photo_display_duration_description">Hvor lang tid går der før næste billede vises</string>
     <string name="truehd">TrueHD</string>
     <string name="eac3_atmos">DD+ Atmos</string>
+    <string name="playback_speed_value">%1$.2fx</string>
+    <string name="more">Mere</string>
 </resources>
