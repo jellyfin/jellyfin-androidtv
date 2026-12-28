@@ -1,7 +1,6 @@
 package org.jellyfin.androidtv.ui.v2.screen
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,14 +15,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -40,6 +35,7 @@ import org.jellyfin.androidtv.constant.ImageType
 import org.jellyfin.androidtv.ui.base.Icon
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
+import org.jellyfin.androidtv.ui.base.indication.FocusBorderIndication
 import org.jellyfin.androidtv.ui.composable.item.ItemCard
 import org.jellyfin.androidtv.ui.itemhandling.BaseItemDtoBaseRowItem
 import org.jellyfin.androidtv.ui.navigation.focus.focusKey
@@ -112,18 +108,18 @@ private fun UserViewCard(
 	val artwork = rememberAsyncImagePainter(imageUrl, contentScale = ContentScale.Crop)
 	val artworkState by artwork.state.collectAsStateWithLifecycle()
 	val shape = JellyfinTheme.shapes.medium
-	var focused by remember { mutableStateOf(false) }
-	val focusBorderColor = if (focused) JellyfinTheme.colorScheme.onBackground else Color.Transparent
 
 	ItemCard(
 		shape = shape,
 		modifier = modifier
 			.aspectRatio(16f / 9f)
-			.onFocusChanged { focused = it.isFocused }
-			.border(2.dp, focusBorderColor, shape)
 			.clickable(
 				interactionSource = null,
-				indication = null,
+				indication = FocusBorderIndication(
+					width = 2.dp,
+					color = JellyfinTheme.colorScheme.onBackground,
+					shape = shape,
+				),
 				role = Role.Button,
 				onClick = onClick,
 			),
