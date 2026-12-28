@@ -134,16 +134,16 @@ fun Seekbar(
 				val isKeyUp = it.type == KeyEventType.KeyUp
 				val isKeyDown = it.type == KeyEventType.KeyDown
 
-				val currentProgress = progressOverride ?: progress()
+				val currentProgress = (progressOverride ?: progress()).coerceIn(0f, 1f)
 				val newProgress = when {
 					isKeyDown && isForward -> {
 						val nextBoundary = segmentEnds.firstOrNull { boundary -> boundary > currentProgress } ?: 1f
-						(currentProgress + seekForwardAmount).coerceAtMost(nextBoundary)
+						(currentProgress + seekForwardAmount).coerceIn(0f, nextBoundary)
 					}
 
 					isKeyDown && isRewind -> {
 						val previousBoundary = segmentEnds.lastOrNull { boundary -> boundary < currentProgress } ?: 0f
-						(currentProgress - seekRewindAmount).coerceAtLeast(previousBoundary)
+						(currentProgress - seekRewindAmount).coerceIn(previousBoundary, 1f)
 					}
 
 					else -> currentProgress
@@ -174,8 +174,8 @@ fun Seekbar(
 			.drawWithContent {
 				val barCornerRadius = CornerRadius(size.minDimension, size.minDimension)
 				val halfSegmentGap = 1.dp.toPx()
-				val bufferX = buffer() * size.width
-				val progressX = (progressOverride ?: progress()) * size.width
+				val bufferX = buffer().coerceIn(0f, 1f) * size.width
+				val progressX = (progressOverride ?: progress()).coerceIn(0f, 1f) * size.width
 
 				var startX = 0f
 				for (segmentEnd in segmentEnds) {
