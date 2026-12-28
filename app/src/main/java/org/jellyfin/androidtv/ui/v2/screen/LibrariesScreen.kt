@@ -25,11 +25,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImagePainter
-import coil3.compose.rememberAsyncImagePainter
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.constant.ImageType
 import org.jellyfin.androidtv.ui.base.Icon
@@ -37,6 +36,7 @@ import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.indication.FocusBorderIndication
 import org.jellyfin.androidtv.ui.composable.item.ItemCard
+import org.jellyfin.androidtv.ui.composable.rememberImagePainter
 import org.jellyfin.androidtv.ui.itemhandling.BaseItemDtoBaseRowItem
 import org.jellyfin.androidtv.ui.navigation.focus.focusKey
 import org.jellyfin.androidtv.ui.v2.composable.Navigation
@@ -100,13 +100,11 @@ private fun UserViewCard(
 	modifier: Modifier = Modifier,
 ) {
 	val api = koinInject<ApiClient>()
-	val imageUrl = remember(userView, api) {
-		val image = BaseItemDtoBaseRowItem(userView).getImage(ImageType.THUMB)
+	val image = remember(userView) {
+		BaseItemDtoBaseRowItem(userView).getImage(ImageType.THUMB)
 			?: userView.itemBackdropImages.firstOrNull()
-		image?.getUrl(api, maxWidth = 600)
 	}
-	val artwork = rememberAsyncImagePainter(imageUrl, contentScale = ContentScale.Crop)
-	val artworkState by artwork.state.collectAsStateWithLifecycle()
+	val imageUrl = remember(image, api) { image?.getUrl(api) }
 	val shape = JellyfinTheme.shapes.medium
 
 	ItemCard(
@@ -124,9 +122,16 @@ private fun UserViewCard(
 				onClick = onClick,
 			),
 		image = {
-			if (artworkState is AsyncImagePainter.State.Success) {
+			val painter = rememberImagePainter(
+				model = imageUrl,
+				blurHash = image?.blurHash,
+				blurHashSize = IntSize(48, 27),
+				contentScale = ContentScale.Crop,
+			)
+
+			if (painter != null) {
 				Image(
-					painter = artwork,
+					painter = painter,
 					contentDescription = userView.name,
 					contentScale = ContentScale.Crop,
 					modifier = Modifier.fillMaxSize(),
