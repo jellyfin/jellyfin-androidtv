@@ -59,9 +59,9 @@ object SeekbarDefaults {
 fun Seekbar(
 	modifier: Modifier = Modifier,
 	interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-	progress: Duration = Duration.ZERO,
-	buffer: Duration = Duration.ZERO,
-	duration: Duration = Duration.ZERO,
+	progress: () -> Duration = { Duration.ZERO },
+	buffer: () -> Duration = { Duration.ZERO },
+	duration: Duration,
 	seekForwardAmount: Duration = duration / 100,
 	seekRewindAmount: Duration = duration / 100,
 	onScrubbing: ((scrubbing: Boolean) -> Unit)? = null,
@@ -71,8 +71,6 @@ fun Seekbar(
 	boundaries: List<Duration> = emptyList(),
 ) {
 	val durationMs = duration.inWholeMilliseconds.toFloat().coerceAtLeast(1f)
-	val progressPercentage = progress.inWholeMilliseconds.toFloat() / durationMs
-	val bufferPercentage = buffer.inWholeMilliseconds.toFloat() / durationMs
 	val seekForwardPercentage = seekForwardAmount.inWholeMilliseconds.toFloat() / durationMs
 	val seekRewindPercentage = seekRewindAmount.inWholeMilliseconds.toFloat() / durationMs
 	val boundariesPercentage = remember(boundaries, durationMs) {
@@ -82,8 +80,8 @@ fun Seekbar(
 	Seekbar(
 		modifier = modifier,
 		interactionSource = interactionSource,
-		progress = progressPercentage,
-		buffer = bufferPercentage,
+		progress = { progress().inWholeMilliseconds.toFloat() / durationMs },
+		buffer = { buffer().inWholeMilliseconds.toFloat() / durationMs },
 		seekForwardAmount = seekForwardPercentage,
 		seekRewindAmount = seekRewindPercentage,
 		onScrubbing = onScrubbing,
@@ -98,8 +96,8 @@ fun Seekbar(
 fun Seekbar(
 	modifier: Modifier = Modifier,
 	interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-	progress: Float = 0f,
-	buffer: Float = 0f,
+	progress: () -> Float = { 0f },
+	buffer: () -> Float = { 0f },
 	seekForwardAmount: Float = 0.01f,
 	seekRewindAmount: Float = 0.01f,
 	onScrubbing: ((scrubbing: Boolean) -> Unit)? = null,
@@ -111,7 +109,6 @@ fun Seekbar(
 	val coroutineScope = rememberCoroutineScope()
 	val focused by interactionSource.collectIsFocusedAsState()
 	var progressOverride by remember { mutableStateOf<Float?>(null) }
-	val visibleProgress = progressOverride ?: progress
 	val knobAlpha by animateFloatAsState(if (focused) 1f else 0f)
 	var scrubCancelJob by remember { mutableStateOf<Job?>(null) }
 	val segmentEnds = remember(boundaries) {
@@ -137,7 +134,7 @@ fun Seekbar(
 				val isKeyUp = it.type == KeyEventType.KeyUp
 				val isKeyDown = it.type == KeyEventType.KeyDown
 
-				val currentProgress = progressOverride ?: progress
+				val currentProgress = progressOverride ?: progress()
 				val newProgress = when {
 					isKeyDown && isForward -> {
 						val nextBoundary = segmentEnds.firstOrNull { boundary -> boundary > currentProgress } ?: 1f
@@ -177,8 +174,8 @@ fun Seekbar(
 			.drawWithContent {
 				val barCornerRadius = CornerRadius(size.minDimension, size.minDimension)
 				val halfSegmentGap = 1.dp.toPx()
-				val bufferX = buffer * size.width
-				val progressX = visibleProgress * size.width
+				val bufferX = buffer() * size.width
+				val progressX = (progressOverride ?: progress()) * size.width
 
 				var startX = 0f
 				for (segmentEnd in segmentEnds) {

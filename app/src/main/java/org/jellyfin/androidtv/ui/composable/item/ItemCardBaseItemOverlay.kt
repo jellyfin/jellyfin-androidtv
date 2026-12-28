@@ -166,7 +166,7 @@ private fun ProgressIndicator(
 	if (playedPercentage != null) {
 		Box(modifier = modifier.padding(Tokens.Space.spaceXs)) {
 			Seekbar(
-				progress = playedPercentage,
+				progress = { playedPercentage },
 				enabled = false,
 				modifier = Modifier
 					.fillMaxWidth()

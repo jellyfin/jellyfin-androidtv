@@ -2,6 +2,7 @@ package org.jellyfin.androidtv.ui.player.base
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -25,7 +26,10 @@ fun PlayerSeekbar(
 	colors: SeekbarColors = SeekbarDefaults.colors(),
 	playbackManager: PlaybackManager = koinInject<PlaybackManager>(),
 ) {
-	val positionInfo by rememberPlayerPositionInfo(playbackManager, precision = 100.milliseconds)
+	val positionInfo = rememberPlayerPositionInfo(playbackManager, precision = 100.milliseconds)
+	val duration by remember(positionInfo) {
+		derivedStateOf { positionInfo.value.duration }
+	}
 	val seekForwardAmount = remember { playbackManager.options.defaultFastForwardAmount() }
 	val seekRewindAmount = remember { playbackManager.options.defaultRewindAmount() }
 
@@ -36,16 +40,16 @@ fun PlayerSeekbar(
 	}
 
 	Seekbar(
-		progress = positionInfo.active,
-		buffer = positionInfo.buffer,
-		duration = positionInfo.duration,
+		progress = { positionInfo.value.active },
+		buffer = { positionInfo.value.buffer },
+		duration = duration,
 		seekForwardAmount = seekForwardAmount,
 		seekRewindAmount = seekRewindAmount,
 		onScrubbing = { scrubbing -> playbackManager.state.setScrubbing(scrubbing) },
 		onSeek = { progress -> playbackManager.state.seek(progress) },
 		modifier = modifier,
 		colors = colors,
-		enabled = positionInfo.duration > Duration.ZERO,
+		enabled = duration > Duration.ZERO,
 		boundaries = chapters
 			.orEmpty()
 			.map { it.startPositionTicks.ticks },
