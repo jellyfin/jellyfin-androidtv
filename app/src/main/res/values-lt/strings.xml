@@ -713,4 +713,5 @@
     <string name="tv_provider_enabled_description">Rodyti Jellyfin kanalus ir rekomendacijas Android TV pagrindiniame ekrane</string>
     <string name="lbl_3d">3D</string>
     <string name="more">Daugiau</string>
+    <string name="playback_speed_value">%1$.2fx</string>
 </resources>
