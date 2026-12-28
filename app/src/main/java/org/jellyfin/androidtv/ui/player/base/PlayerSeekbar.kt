@@ -9,16 +9,15 @@ import androidx.compose.ui.Modifier
 import org.jellyfin.androidtv.ui.base.Seekbar
 import org.jellyfin.androidtv.ui.base.SeekbarColors
 import org.jellyfin.androidtv.ui.base.SeekbarDefaults
-import org.jellyfin.androidtv.ui.composable.rememberPlayerProgress
+import org.jellyfin.androidtv.ui.composable.rememberPlayerPositionInfo
 import org.jellyfin.androidtv.ui.composable.rememberQueueEntry
 import org.jellyfin.playback.core.PlaybackManager
-import org.jellyfin.playback.core.model.PlayState
 import org.jellyfin.playback.jellyfin.queue.baseItem
 import org.jellyfin.playback.jellyfin.queue.baseItemFlow
 import org.jellyfin.sdk.model.extensions.ticks
 import org.koin.compose.koinInject
 import kotlin.time.Duration
-import kotlin.time.times
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun PlayerSeekbar(
@@ -26,13 +25,7 @@ fun PlayerSeekbar(
 	colors: SeekbarColors = SeekbarDefaults.colors(),
 	playbackManager: PlaybackManager = koinInject<PlaybackManager>(),
 ) {
-	val playState by playbackManager.state.playState.collectAsState()
-	val positionInfo = playbackManager.state.positionInfo
-	val progress by rememberPlayerProgress(
-		playing = playState == PlayState.PLAYING,
-		active = positionInfo.active,
-		duration = positionInfo.duration,
-	)
+	val positionInfo by rememberPlayerPositionInfo(playbackManager, precision = 100.milliseconds)
 	val seekForwardAmount = remember { playbackManager.options.defaultFastForwardAmount() }
 	val seekRewindAmount = remember { playbackManager.options.defaultRewindAmount() }
 
@@ -43,7 +36,7 @@ fun PlayerSeekbar(
 	}
 
 	Seekbar(
-		progress = progress.toDouble() * positionInfo.duration,
+		progress = positionInfo.active,
 		buffer = positionInfo.buffer,
 		duration = positionInfo.duration,
 		seekForwardAmount = seekForwardAmount,
