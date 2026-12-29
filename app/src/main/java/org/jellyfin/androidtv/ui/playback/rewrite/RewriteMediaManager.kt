@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.jellyfin.androidtv.integration.dream.visibleInScreensaver
+import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.playback.AudioEventListener
 import org.jellyfin.androidtv.ui.playback.MediaManager
 import org.jellyfin.androidtv.ui.playback.PlaybackController
@@ -25,15 +26,31 @@ import org.jellyfin.playback.core.queue.supplier.QueueSupplier
 import org.jellyfin.playback.jellyfin.queue.baseItem
 import org.jellyfin.playback.jellyfin.queue.createBaseItemQueueEntry
 import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.api.client.extensions.itemsApi
 import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.MediaType
+import timber.log.Timber
 import kotlin.time.Duration
 
 @Suppress("TooManyFunctions")
 class RewriteMediaManager(
 	private val api: ApiClient,
 	private val playbackManager: PlaybackManager,
+	private val userPreferences: UserPreferences,
 ) : MediaManager {
+	companion object {
+		// How many items from the end of an endlessly-shuffled queue we wait for before fetching more
+		private const val ENDLESS_SHUFFLE_REFILL_THRESHOLD = 3
+
+		// How many additional random items to fetch per refill
+		private const val ENDLESS_SHUFFLE_REFILL_COUNT = 50
+	}
+
+	private var endlessShuffleSource: BaseItemDto? = null
+	private var endlessShuffleFetchInProgress = false
+
 	override fun hasAudioQueueItems(): Boolean = playbackManager.queue.estimatedSize > 0 && currentAudioItem != null
 
 	override val currentAudioQueueSize: Int
@@ -118,6 +135,41 @@ class RewriteMediaManager(
 		playbackManager.state.playbackOrder.onEach { notifyListeners { onQueueReplaced() } }.launchIn(this)
 	}
 
+	init {
+		// Independent of audioListenersJob so refills keep happening while nothing observes playback.
+		ProcessLifecycleOwner.get().lifecycleScope.launch {
+			playbackManager.queue.entryIndex.onEach { maybeRefillEndlessShuffleQueue() }.launchIn(this)
+		}
+	}
+
+	private fun maybeRefillEndlessShuffleQueue() {
+		val source = endlessShuffleSource ?: return
+		if (!userPreferences[UserPreferences.endlessAudioShuffleEnabled]) return
+		if (endlessShuffleFetchInProgress) return
+
+		val remaining = currentAudioQueueSize - playbackManager.queue.entryIndex.value - 1
+		if (remaining > ENDLESS_SHUFFLE_REFILL_THRESHOLD) return
+
+		endlessShuffleFetchInProgress = true
+		ProcessLifecycleOwner.get().lifecycleScope.launch {
+			runCatching {
+				val result by api.itemsApi.getItems(
+					parentId = source.id,
+					includeItemTypes = listOf(BaseItemKind.AUDIO),
+					recursive = true,
+					sortBy = listOf(ItemSortBy.RANDOM),
+					limit = ENDLESS_SHUFFLE_REFILL_COUNT,
+				)
+
+				if (result.items.isNotEmpty() && endlessShuffleSource == source) {
+					addToAudioQueue(result.items)
+				}
+			}.onFailure { Timber.w(it, "Failed to refill endless shuffle queue") }
+
+			endlessShuffleFetchInProgress = false
+		}
+	}
+
 	private fun notifyListeners(body: AudioEventListener.() -> Unit) {
 		for (audioListener in audioListeners) {
 			audioListener.body()
@@ -138,7 +190,12 @@ class RewriteMediaManager(
 	}
 
 	override fun clearAudioQueue() {
+		endlessShuffleSource = null
 		playbackManager.state.stop()
+	}
+
+	override fun setEndlessShuffleSource(source: BaseItemDto?) {
+		endlessShuffleSource = source
 	}
 
 	override fun addToAudioQueue(items: List<BaseItemDto>) {
@@ -158,6 +215,7 @@ class RewriteMediaManager(
 		get() = playbackManager.state.playState.value == PlayState.PLAYING
 
 	override fun playNow(context: Context, items: List<BaseItemDto>, position: Int, shuffle: Boolean) {
+		endlessShuffleSource = null
 		val filteredItems = items.drop(position)
 
 		playbackManager.state.setPlaybackOrder(if (shuffle) PlaybackOrder.SHUFFLE else PlaybackOrder.DEFAULT)

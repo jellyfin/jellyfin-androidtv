@@ -59,6 +59,18 @@ fun SettingsPlaybackNextUpScreen() {
 		}
 
 		item {
+			var endlessAudioShuffleEnabled by rememberPreference(userPreferences, UserPreferences.endlessAudioShuffleEnabled)
+
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_endless_audio_shuffle)) },
+				trailingContent = { Checkbox(checked = endlessAudioShuffleEnabled) },
+				captionContent = { Text(stringResource(R.string.pref_endless_audio_shuffle_description)) },
+				onClick = { endlessAudioShuffleEnabled = !endlessAudioShuffleEnabled },
+				modifier = Modifier.focusKey("endless_audio_shuffle_enabled")
+			)
+		}
+
+		item {
 			var nextUpBehavior by rememberPreference(userPreferences, UserPreferences.nextUpBehavior)
 
 			ListButton(

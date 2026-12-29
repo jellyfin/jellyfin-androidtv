@@ -62,6 +62,12 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var mediaQueuingEnabled = booleanPreference("pref_enable_tv_queuing", true)
 
 		/**
+		 * Automatically extend a shuffled audio queue with more random items from the
+		 * same source as it nears the end, for uninterrupted playback.
+		 */
+		var endlessAudioShuffleEnabled = booleanPreference("pref_enable_endless_audio_shuffle", false)
+
+		/**
 		 * Enable the next up screen or not
 		 */
 		var nextUpBehavior = enumPreference("next_up_behavior", NextUpBehavior.EXTENDED)

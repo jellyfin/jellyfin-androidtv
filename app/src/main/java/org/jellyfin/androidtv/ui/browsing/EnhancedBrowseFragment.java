@@ -393,6 +393,7 @@ public class EnhancedBrowseFragment extends Fragment implements RowLoader, View.
                       BrowsingUtils.getRandomItems(api.getValue(), getViewLifecycleOwner(), mFolder, BaseItemKind.AUDIO, randomItems -> {
                           mediaManager.getValue().clearAudioQueue();
                           mediaManager.getValue().addToAudioQueue(randomItems);
+                          mediaManager.getValue().setEndlessShuffleSource(mFolder);
                           navigationRepository.getValue().navigate(Destinations.INSTANCE.getNowPlaying());
                           return null;
                         });
