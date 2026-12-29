@@ -708,4 +708,6 @@
     <string name="truehd">TrueHD</string>
     <string name="eac3_atmos">DD+ Atmos</string>
     <string name="truehd_atmos">TrueHD Atmos</string>
+    <string name="playback_speed_value">%1$.2fx</string>
+    <string name="more">Још</string>
 </resources>
