@@ -689,4 +689,6 @@
     <string name="lbl_3d">3D</string>
     <string name="bitstream_eac3">Bitstream Dolby Digital Plus</string>
     <string name="bitstream_truehd">Bitstream Dolby TrueHD</string>
+    <string name="playback_speed_value">%1$.2fx</string>
+    <string name="more">Thêm</string>
 </resources>
