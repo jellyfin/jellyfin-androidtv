@@ -699,4 +699,6 @@
     <string name="tv_provider_enabled_description">Toon Jellyfin-kanalen en -aanbevelingen op het startscherm van Android TV</string>
     <string name="tv_provider_enabled">Integreren met Android TV-startscherm</string>
     <string name="lbl_3d">3D</string>
+    <string name="more">Meer</string>
+    <string name="playback_speed_value">%1$.2fx</string>
 </resources>
