@@ -27,6 +27,7 @@ import org.jellyfin.playback.jellyfin.queue.baseItem
 import org.jellyfin.playback.jellyfin.queue.createBaseItemQueueEntry
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.itemsApi
+import org.jellyfin.sdk.model.UUID
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemSortBy
@@ -50,6 +51,7 @@ class RewriteMediaManager(
 
 	private var endlessShuffleSource: BaseItemDto? = null
 	private var endlessShuffleFetchInProgress = false
+	private val audioQueueItemIds = mutableSetOf<UUID>()
 
 	override fun hasAudioQueueItems(): Boolean = playbackManager.queue.estimatedSize > 0 && currentAudioItem != null
 
@@ -159,6 +161,7 @@ class RewriteMediaManager(
 					recursive = true,
 					sortBy = listOf(ItemSortBy.RANDOM),
 					limit = ENDLESS_SHUFFLE_REFILL_COUNT,
+					excludeItemIds = audioQueueItemIds.toList(),
 				)
 
 				if (result.items.isNotEmpty() && endlessShuffleSource == source) {
@@ -191,6 +194,7 @@ class RewriteMediaManager(
 
 	override fun clearAudioQueue() {
 		endlessShuffleSource = null
+		audioQueueItemIds.clear()
 		playbackManager.state.stop()
 	}
 
@@ -201,6 +205,7 @@ class RewriteMediaManager(
 	override fun addToAudioQueue(items: List<BaseItemDto>) {
 		if (items.isEmpty()) return
 
+		items.mapTo(audioQueueItemIds) { it.id }
 		playbackManager.queue.addSupplier(BaseItemQueueSupplier(api, items, true))
 		playbackManager.state.setPlaybackOrder(if (isShuffleMode) PlaybackOrder.SHUFFLE else PlaybackOrder.DEFAULT)
 
@@ -216,6 +221,7 @@ class RewriteMediaManager(
 
 	override fun playNow(context: Context, items: List<BaseItemDto>, position: Int, shuffle: Boolean) {
 		endlessShuffleSource = null
+		audioQueueItemIds.clear()
 		val filteredItems = items.drop(position)
 
 		playbackManager.state.setPlaybackOrder(if (shuffle) PlaybackOrder.SHUFFLE else PlaybackOrder.DEFAULT)
