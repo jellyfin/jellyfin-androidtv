@@ -65,7 +65,7 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		 * Automatically extend a shuffled audio queue with more random items from the
 		 * same source as it nears the end, for uninterrupted playback.
 		 */
-		var endlessAudioShuffleEnabled = booleanPreference("pref_enable_endless_audio_shuffle", false)
+		var endlessAudioShuffleEnabled = booleanPreference("pref_enable_endless_audio_shuffle", true)
 
 		/**
 		 * Enable the next up screen or not
