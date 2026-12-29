@@ -145,7 +145,7 @@
     <string name="lbl_tv_queuing">Spela nästa avsnitt automatiskt</string>
     <string name="lbl_empty">Tomt</string>
     <string name="lbl_no_items">Inga föremål</string>
-    <string name="msg_cannot_play">Detta föremålet kan ej spelas upp</string>
+    <string name="msg_cannot_play">Det här objektet kan inte spelas upp</string>
     <string name="msg_cannot_play_time">Det går inte att spela upp detta för närvarande</string>
     <string name="lbl_never">Aldrig</string>
     <string name="msg_playback_incompatible">Det går inte att spela detta videoformat</string>
@@ -375,7 +375,7 @@
     <string name="pref_subtitles_background_title">Aktivera bakgrund</string>
     <string name="pref_next_up_timeout_disabled">∞</string>
     <string name="lbl_playback_speed">Uppspelningshastighet</string>
-    <string name="pref_playback_description">Video, undertexter, direktsänd-TV, kommer härnäst</string>
+    <string name="pref_playback_description">Video, undertexter, direktsänd tv, kommer härnäst</string>
     <string name="home_section_resume_book">Fortsätt läsa</string>
     <string name="pref_direct_stream_live_on">Omkodning är avaktiverat</string>
     <string name="pref_direct_stream_live_off">Omkodning används när det behövs</string>
@@ -555,7 +555,7 @@
     <string name="segment_type_unknown">Okända segment</string>
     <string name="segment_action_ask_to_skip">Fråga om att hoppa över</string>
     <string name="segment_type_intro">Intron</string>
-    <string name="skip_forward_length">Längd att hopppa framåt</string>
+    <string name="skip_forward_length">Längd för spolning framåt</string>
     <string name="pref_mediasegment_actions">Åtgärder inom mediesegmentet</string>
     <string name="segment_action_nothing">Gör inget</string>
     <string name="segment_action_skip">Hoppa över</string>
@@ -571,7 +571,7 @@
     <string name="speech_error_unavailable">Taligenkänning är inte tillgängligt på din enhet.</string>
     <string name="lbl_from_beginning">Spela från början</string>
     <string name="pref_report_device_profile_summary">Ladda upp ett felsökningsdokument till Jellyfin-servern med information om uppspelningsmöjligheter</string>
-    <string name="speech_error_no_permission">Nekad tillåtelse att använda mikrofonen. Aktivera det i systemets inställningar.</string>
+    <string name="speech_error_no_permission">Åtkomst till mikrofonen nekades. Aktivera åtkomsten i systeminställningarna.</string>
     <string name="speech_error_unknown">Ett oväntat fel inträffade under taligenkänningen.</string>
     <string name="pref_report_device_profile_title">Rapportera uppspelningsmöjligheter till server</string>
     <string name="pref_report_device_profile_success">Dokument skickat som %1$s</string>
@@ -699,4 +699,6 @@
     <string name="tv_provider_enabled_description">Visa Jellyfins kanaler och rekommendationer på hemskärmen för Android TV</string>
     <string name="tv_provider_enabled">Integrera med Android TV Hem</string>
     <string name="lbl_3d">3D</string>
+    <string name="more">Mer</string>
+    <string name="playback_speed_value">%1$.2fx</string>
 </resources>
