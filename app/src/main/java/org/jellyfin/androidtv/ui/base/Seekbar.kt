@@ -29,7 +29,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.times
 
 @Immutable
 data class SeekbarColors(
@@ -59,9 +58,9 @@ object SeekbarDefaults {
 fun Seekbar(
 	modifier: Modifier = Modifier,
 	interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-	progress: Duration = Duration.ZERO,
-	buffer: Duration = Duration.ZERO,
-	duration: Duration = Duration.ZERO,
+	progress: () -> Duration = { Duration.ZERO },
+	buffer: () -> Duration = { Duration.ZERO },
+	duration: Duration,
 	seekForwardAmount: Duration = duration / 100,
 	seekRewindAmount: Duration = duration / 100,
 	onScrubbing: ((scrubbing: Boolean) -> Unit)? = null,
@@ -70,27 +69,26 @@ fun Seekbar(
 	colors: SeekbarColors = SeekbarDefaults.colors(),
 	boundaries: List<Duration> = emptyList(),
 ) {
-	val durationMs = duration.inWholeMilliseconds.toFloat().coerceAtLeast(1f)
-	val progressPercentage = progress.inWholeMilliseconds.toFloat() / durationMs
-	val bufferPercentage = buffer.inWholeMilliseconds.toFloat() / durationMs
-	val seekForwardPercentage = seekForwardAmount.inWholeMilliseconds.toFloat() / durationMs
-	val seekRewindPercentage = seekRewindAmount.inWholeMilliseconds.toFloat() / durationMs
-	val boundariesPercentage = remember(boundaries, durationMs) {
-		boundaries.map { it.inWholeMilliseconds.toFloat() / durationMs }
-	}
-
-	Seekbar(
+	SeekbarImpl(
 		modifier = modifier,
 		interactionSource = interactionSource,
-		progress = progressPercentage,
-		buffer = bufferPercentage,
-		seekForwardAmount = seekForwardPercentage,
-		seekRewindAmount = seekRewindPercentage,
+		progress = progress,
+		buffer = buffer,
+		range = Duration.ZERO..duration.coerceAtLeast(Duration.ZERO),
+		seekForward = { it + seekForwardAmount },
+		seekRewind = { it - seekRewindAmount },
+		toFraction = { position ->
+			when (position) {
+				Duration.ZERO -> 0.0
+				duration -> 1.0
+				else -> position / duration
+			}
+		},
 		onScrubbing = onScrubbing,
-		onSeek = if (onSeek == null) null else { progress -> onSeek(progress.toDouble() * duration) },
+		onSeek = onSeek,
 		enabled = enabled,
 		colors = colors,
-		boundaries = boundariesPercentage,
+		boundaries = boundaries,
 	)
 }
 
@@ -98,8 +96,8 @@ fun Seekbar(
 fun Seekbar(
 	modifier: Modifier = Modifier,
 	interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-	progress: Float = 0f,
-	buffer: Float = 0f,
+	progress: () -> Float = { 0f },
+	buffer: () -> Float = { 0f },
 	seekForwardAmount: Float = 0.01f,
 	seekRewindAmount: Float = 0.01f,
 	onScrubbing: ((scrubbing: Boolean) -> Unit)? = null,
@@ -108,22 +106,54 @@ fun Seekbar(
 	colors: SeekbarColors = SeekbarDefaults.colors(),
 	boundaries: List<Float> = emptyList(),
 ) {
+	SeekbarImpl(
+		modifier = modifier,
+		interactionSource = interactionSource,
+		progress = progress,
+		buffer = buffer,
+		range = 0f..1f,
+		seekForward = { it + seekForwardAmount },
+		seekRewind = { it - seekRewindAmount },
+		toFraction = Float::toDouble,
+		onScrubbing = onScrubbing,
+		onSeek = onSeek,
+		enabled = enabled,
+		colors = colors,
+		boundaries = boundaries,
+	)
+}
+
+@Composable
+private fun <T : Comparable<T>> SeekbarImpl(
+	modifier: Modifier,
+	interactionSource: MutableInteractionSource,
+	progress: () -> T,
+	buffer: () -> T,
+	range: ClosedRange<T>,
+	seekForward: (T) -> T,
+	seekRewind: (T) -> T,
+	toFraction: (T) -> Double,
+	onScrubbing: ((scrubbing: Boolean) -> Unit)?,
+	onSeek: ((progress: T) -> Unit)?,
+	enabled: Boolean,
+	colors: SeekbarColors,
+	boundaries: List<T>,
+) {
 	val coroutineScope = rememberCoroutineScope()
 	val focused by interactionSource.collectIsFocusedAsState()
-	var progressOverride by remember { mutableStateOf<Float?>(null) }
-	val visibleProgress = progressOverride ?: progress
+	var progressOverride by remember { mutableStateOf<T?>(null) }
 	val knobAlpha by animateFloatAsState(if (focused) 1f else 0f)
 	var scrubCancelJob by remember { mutableStateOf<Job?>(null) }
-	val segmentEnds = remember(boundaries) {
+	val segmentEnds = remember(boundaries, range) {
 		boundaries
-			// Remvoe invalid boundaries (not >0% or <100%)
-			.filter { it > 0f && it < 1f }
+			// Remove boundaries at or outside the range endpoints
+			.filter { it > range.start && it < range.endInclusive }
 			// Remove duplicates
 			.distinct()
 			// Sort by lowest to highest
 			.sorted()
 			// Add end value
-			.plus(1f)
+			.plus(range.endInclusive)
 	}
 
 	Box(
@@ -137,16 +167,16 @@ fun Seekbar(
 				val isKeyUp = it.type == KeyEventType.KeyUp
 				val isKeyDown = it.type == KeyEventType.KeyDown
 
-				val currentProgress = progressOverride ?: progress
+				val currentProgress = (progressOverride ?: progress()).coerceIn(range)
 				val newProgress = when {
 					isKeyDown && isForward -> {
-						val nextBoundary = segmentEnds.firstOrNull { boundary -> boundary > currentProgress } ?: 1f
-						(currentProgress + seekForwardAmount).coerceAtMost(nextBoundary)
+						val nextBoundary = segmentEnds.firstOrNull { boundary -> boundary > currentProgress } ?: range.endInclusive
+						seekForward(currentProgress).coerceIn(range.start, nextBoundary)
 					}
 
 					isKeyDown && isRewind -> {
-						val previousBoundary = segmentEnds.lastOrNull { boundary -> boundary < currentProgress } ?: 0f
-						(currentProgress - seekRewindAmount).coerceAtLeast(previousBoundary)
+						val previousBoundary = segmentEnds.lastOrNull { boundary -> boundary < currentProgress } ?: range.start
+						seekRewind(currentProgress).coerceIn(previousBoundary, range.endInclusive)
 					}
 
 					else -> currentProgress
@@ -177,15 +207,17 @@ fun Seekbar(
 			.drawWithContent {
 				val barCornerRadius = CornerRadius(size.minDimension, size.minDimension)
 				val halfSegmentGap = 1.dp.toPx()
-				val bufferX = buffer * size.width
-				val progressX = visibleProgress * size.width
+				val visibleProgress = (progressOverride ?: progress()).coerceIn(range)
+				val bufferX = (toFraction(buffer().coerceIn(range)) * size.width).toFloat()
+				val progressX = (toFraction(visibleProgress) * size.width).toFloat()
 
 				var startX = 0f
 				for (segmentEnd in segmentEnds) {
-					val endX = segmentEnd * size.width
+					val lastSegment = segmentEnd == range.endInclusive
+					val endX = if (lastSegment) size.width else (toFraction(segmentEnd) * size.width).toFloat()
 					val gapInset = minOf(halfSegmentGap, (endX - startX) / 4f)
 					val left = if (startX == 0f) startX else startX + gapInset
-					val right = if (segmentEnd == 1f) endX else endX - gapInset
+					val right = if (lastSegment) endX else endX - gapInset
 					startX = endX
 
 					val segmentWidth = right - left
