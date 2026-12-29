@@ -52,6 +52,7 @@ public class AudioNowPlayingFragment extends Fragment {
     private ImageButton mPrevButton;
     private ImageButton mRepeatButton;
     private ImageButton mShuffleButton;
+    private ImageButton mEndlessShuffleButton;
     private ImageButton mAlbumButton;
     private ImageButton mArtistButton;
     private TextView mCounter;
@@ -172,6 +173,17 @@ public class AudioNowPlayingFragment extends Fragment {
             }
         });
         mShuffleButton.setOnFocusChangeListener(mainAreaFocusListener);
+
+        mEndlessShuffleButton = binding.endlessShuffleBtn;
+        mEndlessShuffleButton.setContentDescription(getString(R.string.lbl_endless_shuffle));
+        mEndlessShuffleButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                mediaManager.getValue().toggleEndlessShuffle();
+                updateButtons();
+            }
+        });
+        mEndlessShuffleButton.setOnFocusChangeListener(mainAreaFocusListener);
 
         mAlbumButton = binding.albumBtn;
         mAlbumButton.setContentDescription(getString(R.string.lbl_open_album));
@@ -330,6 +342,8 @@ public class AudioNowPlayingFragment extends Fragment {
                 mNextButton.setEnabled(mediaManager.getValue().hasNextAudioItem());
                 mShuffleButton.setEnabled(mediaManager.getValue().getCurrentAudioQueueSize() > 1);
                 mShuffleButton.setActivated(mediaManager.getValue().isShuffleMode());
+                mEndlessShuffleButton.setVisibility(mediaManager.getValue().isEndlessShuffleActive() ? View.VISIBLE : View.GONE);
+                mEndlessShuffleButton.setActivated(mediaManager.getValue().isEndlessShuffleEnabled());
                 if (mBaseItem != null) {
                     mAlbumButton.setEnabled(mBaseItem.getAlbumId() != null);
                     mArtistButton.setEnabled(mBaseItem.getAlbumArtists() != null && !mBaseItem.getAlbumArtists().isEmpty());

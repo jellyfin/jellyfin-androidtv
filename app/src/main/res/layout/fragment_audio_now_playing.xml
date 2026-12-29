@@ -199,6 +199,14 @@
                         android:src="@drawable/ic_shuffle" />
 
                     <ImageButton
+                        android:id="@+id/endlessShuffleBtn"
+                        style="@style/Button.Icon"
+                        android:layout_width="28sp"
+                        android:layout_height="28sp"
+                        android:visibility="gone"
+                        android:src="@drawable/ic_loop" />
+
+                    <ImageButton
                         android:id="@+id/albumBtn"
                         style="@style/Button.Icon"
                         android:layout_width="28sp"

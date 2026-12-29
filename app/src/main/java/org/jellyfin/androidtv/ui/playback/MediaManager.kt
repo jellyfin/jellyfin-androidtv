@@ -23,6 +23,9 @@ interface MediaManager {
 	fun addToAudioQueue(items: List<BaseItemDto>)
 	fun removeFromAudioQueue(entry: QueueEntry)
 	fun setEndlessShuffleSource(source: BaseItemDto?)
+	val isEndlessShuffleActive: Boolean
+	val isEndlessShuffleEnabled: Boolean
+	fun toggleEndlessShuffle(): Boolean
 	val isPlayingAudio: Boolean
 	fun playNow(context: Context, items: List<BaseItemDto>, position: Int, shuffle: Boolean)
 	fun playFrom(entry: QueueEntry): Boolean

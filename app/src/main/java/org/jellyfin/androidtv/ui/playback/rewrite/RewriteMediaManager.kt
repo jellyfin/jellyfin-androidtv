@@ -202,6 +202,19 @@ class RewriteMediaManager(
 		endlessShuffleSource = source
 	}
 
+	override val isEndlessShuffleActive: Boolean
+		get() = endlessShuffleSource != null
+
+	override val isEndlessShuffleEnabled: Boolean
+		get() = userPreferences[UserPreferences.endlessAudioShuffleEnabled]
+
+	override fun toggleEndlessShuffle(): Boolean {
+		val newValue = !userPreferences[UserPreferences.endlessAudioShuffleEnabled]
+		userPreferences[UserPreferences.endlessAudioShuffleEnabled] = newValue
+
+		return newValue
+	}
+
 	override fun addToAudioQueue(items: List<BaseItemDto>) {
 		if (items.isEmpty()) return
 

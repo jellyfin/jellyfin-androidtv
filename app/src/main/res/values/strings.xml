@@ -602,6 +602,7 @@
     <string name="pref_media_queueing_description">Add subsequent episodes to the queue when playing TV series</string>
     <string name="pref_endless_audio_shuffle">Endless shuffle</string>
     <string name="pref_endless_audio_shuffle_description">Keep adding random songs as a shuffled queue nears its end</string>
+    <string name="lbl_endless_shuffle">Endless shuffle</string>
     <string name="pref_subtitles_weight">Text weight</string>
     <string name="font_weight_100">Thin</string>
     <string name="font_weight_200">Extra light</string>
