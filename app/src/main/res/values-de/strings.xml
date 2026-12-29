@@ -128,7 +128,7 @@
     <string name="lbl_live_tv_guide">Aktuelles Fernsehprogramm</string>
     <string name="lbl_recorded_tv">Fernsehaufnahmen</string>
     <string name="pref_live_tv_cat">Live-TV</string>
-    <string name="msg_error_live_stream">Fehler beim Live-TV-Stream. Versuche erneut.…</string>
+    <string name="msg_error_live_stream">Fehler beim Live-TV-Stream. Versuche erneut…</string>
     <string name="lbl_direct_stream_live">Live-TV direkt streamen</string>
     <string name="lbl_programs">Programme</string>
     <string name="lbl_albums">Alben</string>
@@ -136,7 +136,7 @@
     <string name="lbl_song">Lied</string>
     <string name="lbl_songs">Lieder</string>
     <string name="lbl_album">Album</string>
-    <string name="lbl_episodes">Episoden</string>
+    <string name="lbl_episodes">Folgen</string>
     <string name="lbl_enable_cinema_mode">Kino-Modus</string>
     <string name="sum_enable_cinema_mode">Spiele verfügbare Intros und Vorschauen vor dem Film ab</string>
     <string name="lbl_playlists">Wiedergabelisten</string>
@@ -204,7 +204,7 @@
     <string name="lbl_series">Serien</string>
     <string name="lbl_status">%1$s / %2$s</string>
     <string name="pref_authentication_cat">Authentifizierung</string>
-    <string name="loading">Laden…</string>
+    <string name="loading">Lädt…</string>
     <string name="lbl_at_any_time">Jederzeit</string>
     <string name="lbl_premieres">Premieren</string>
     <string name="lbl_image_size">Bildgröße</string>
@@ -583,7 +583,7 @@
     <string name="lbl_still_watching_short">2 Folgen oder 60 Minuten</string>
     <string name="lbl_still_watching_long">5 Folgen oder 150 Minuten</string>
     <string name="lbl_still_watching_very_long">8 Folgen oder 240 Minuten</string>
-    <string name="still_watching_label">Bist du noch am schauen?</string>
+    <string name="still_watching_label">Bist du noch da?</string>
     <string name="pref_subtitles_position">Versatz von unten</string>
     <string name="settings">Einstellungen</string>
     <string name="settings_description">Passe die App an deine Vorlieben an</string>
@@ -699,4 +699,5 @@
     <string name="truehd_atmos">TrueHD Atmos</string>
     <string name="bitstream_dts">Bitstream Digital Theater System</string>
     <string name="lbl_3d">3D</string>
+    <string name="more">Mehr</string>
 </resources>
