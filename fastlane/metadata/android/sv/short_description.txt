@@ -1,1 +1,1 @@
-TV-klient för Jellyfin, den kostnadsfria programvaran för media
+TV-klient för Jellyfin, mediesystemet med fri programvara
