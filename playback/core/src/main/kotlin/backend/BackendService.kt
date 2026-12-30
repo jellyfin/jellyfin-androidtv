@@ -84,8 +84,8 @@ class BackendService {
 			body: PlayerBackendEventListener.() -> T
 		): List<T> = listeners.map { listener -> listener.body() }
 
-		override fun onPlayStateChange(state: PlayState, stream: PlayableMediaStream?, position: Duration?) {
-			callListeners { onPlayStateChange(state, stream, position) }
+		override fun onPlayStateChange(state: PlayState, buffering: Boolean, stream: PlayableMediaStream?, position: Duration?) {
+			callListeners { onPlayStateChange(state, buffering, stream, position) }
 		}
 
 		override fun onVideoSizeChange(width: Int, height: Int) {
