@@ -12,6 +12,6 @@ class MediaSegmentActionRegistry(
 	): Action = when (repository.getMediaSegmentAction(mediaSegment)) {
 		MediaSegmentAction.NOTHING -> Action.Ignore
 		MediaSegmentAction.SKIP -> Action.Skip
-		MediaSegmentAction.ASK_TO_SKIP -> Action.Skip
+		MediaSegmentAction.ASK_TO_SKIP -> SkipPromptMediaAction(mediaSegment)
 	}
 }
