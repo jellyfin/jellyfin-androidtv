@@ -59,16 +59,23 @@ class TimedEventState {
 	}
 
 	fun onSeek(from: Duration, to: Duration, duration: Duration) {
+		val activating = mutableListOf<TimedEvent.Block>()
+
 		for ((timedEvent) in _currentEvents) {
 			if (timedEvent !is TimedEvent.Block) continue
 			val eventStart = timedEvent.start.withMediaDuration(duration) ?: continue
 			val eventEnd = timedEvent.end.withMediaDuration(duration) ?: continue
 
-			val wasInBlock = from in eventStart..eventEnd
-			val isInBlock = to in eventStart..eventEnd
+			val wasInBlock = from in eventStart..<eventEnd
+			val isInBlock = to in eventStart..<eventEnd
 
 			if (wasInBlock && !isInBlock) onDeactivate(timedEvent, BlockActivation.Seek(from, to))
-			if (!wasInBlock && isInBlock) onActivate(timedEvent, BlockActivation.Seek(from, to))
+			if (!wasInBlock && isInBlock) activating.add(timedEvent)
+		}
+
+		// Call activations after all old blocks have been deactivated
+		for (block in activating) {
+			onActivate(block, BlockActivation.Seek(from, to))
 		}
 	}
 
