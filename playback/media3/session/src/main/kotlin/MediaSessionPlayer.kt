@@ -39,6 +39,7 @@ internal class MediaSessionPlayer(
 		// Invalidate mediasession state when certain player state changes
 		manager.queue.entry.invalidateStateOnEach(scope)
 		state.playState.invalidateStateOnEach(scope)
+		state.buffering.invalidateStateOnEach(scope)
 		state.videoSize.invalidateStateOnEach(scope)
 		state.speed.invalidateStateOnEach(scope)
 		state.playbackOrder.invalidateStateOnEach(scope)
@@ -105,12 +106,16 @@ internal class MediaSessionPlayer(
 					}
 				setPlaylist(playlist)
 
-				setPlaybackState(when (state.playState.value) {
-					PlayState.STOPPED -> STATE_IDLE
-					PlayState.PLAYING -> STATE_READY
-					PlayState.PAUSED -> STATE_READY
-					PlayState.ERROR -> STATE_ENDED
-				})
+				setPlaybackState(
+					when (state.playState.value) {
+						PlayState.STOPPED -> STATE_IDLE
+
+						PlayState.PLAYING,
+						PlayState.PAUSED -> if (state.buffering.value) STATE_BUFFERING else STATE_READY
+
+						PlayState.ERROR -> STATE_ENDED
+					}
+				)
 
 				setCurrentMediaItemIndex(if (previous == null || playlist.size <= 1) 0 else 1)
 			} else {
