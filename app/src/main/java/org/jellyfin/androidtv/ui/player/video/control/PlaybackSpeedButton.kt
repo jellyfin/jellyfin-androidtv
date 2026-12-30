@@ -1,12 +1,6 @@
 package org.jellyfin.androidtv.ui.player.video.control
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -28,8 +22,9 @@ import org.jellyfin.androidtv.ui.base.Icon
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.button.IconButton
 import org.jellyfin.androidtv.ui.base.form.RadioButton
-import org.jellyfin.androidtv.ui.base.list.ListButton
 import org.jellyfin.androidtv.ui.base.popover.Popover
+import org.jellyfin.androidtv.ui.base.popover.PopoverMenu
+import org.jellyfin.androidtv.ui.base.popover.PopoverMenuItem
 import org.jellyfin.playback.core.PlaybackManager
 
 @Composable
@@ -57,23 +52,17 @@ internal fun PlaybackSpeedButton(
 		val initialFocus = remember { FocusRequester() }
 		val initialSpeed = remember { if (currentSpeed in speedOptions) currentSpeed else 1f }
 
-		Column(
-			modifier = Modifier
-				.width(144.dp)
-				.heightIn(max = 360.dp)
-				.verticalScroll(rememberScrollState())
-				.padding(4.dp),
-		) {
+		PopoverMenu {
 			for (speed in speedOptions) {
-				val modifier = if (speed == initialSpeed) Modifier.focusRequester(initialFocus) else Modifier
-				ListButton(
+				PopoverMenuItem(
 					onClick = {
 						playbackManager.state.setSpeed(speed)
 						expanded = false
 					},
-					modifier = modifier,
-					headingContent = { Text(stringResource(R.string.playback_speed_value, speed)) },
+					modifier = if (speed == initialSpeed) Modifier.focusRequester(initialFocus)
+					else Modifier,
 					trailingContent = { RadioButton(checked = currentSpeed == speed) },
+					content = { Text(stringResource(R.string.playback_speed_value, speed)) }
 				)
 			}
 		}
