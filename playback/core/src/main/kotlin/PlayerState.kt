@@ -21,6 +21,7 @@ import kotlin.time.Duration
 interface PlayerState {
 	val volume: PlayerVolumeState
 	val playState: StateFlow<PlayState>
+	val buffering: StateFlow<Boolean>
 	val speed: StateFlow<Float>
 	val videoSize: StateFlow<VideoSize>
 	val playbackOrder: StateFlow<PlaybackOrder>
@@ -70,6 +71,9 @@ class MutablePlayerState(
 	private val _playState = MutableStateFlow(PlayState.STOPPED)
 	override val playState: StateFlow<PlayState> get() = _playState.asStateFlow()
 
+	private val _buffering = MutableStateFlow(false)
+	override val buffering: StateFlow<Boolean> get() = _buffering.asStateFlow()
+
 	private val _speed = MutableStateFlow(1f)
 	override val speed: StateFlow<Float> get() = _speed.asStateFlow()
 
@@ -95,10 +99,11 @@ class MutablePlayerState(
 		volume = options.playerVolumeState
 
 		backendService.addListener(object : PlayerBackendEventListener() {
-			override fun onPlayStateChange(state: PlayState, stream: PlayableMediaStream?, position: Duration?) {
+			override fun onPlayStateChange(state: PlayState, buffering: Boolean, stream: PlayableMediaStream?, position: Duration?) {
 				_playState.value = state
+				_buffering.value = buffering
 
-				_backendEvents.tryEmit(PlayerBackendEvent.PlayStateChanged(state, stream, position))
+				_backendEvents.tryEmit(PlayerBackendEvent.PlayStateChanged(state, buffering, stream, position))
 			}
 
 			override fun onVideoSizeChange(width: Int, height: Int) {
