@@ -10,20 +10,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.dp
+import org.jellyfin.androidtv.ui.base.JellyfinTheme
+import org.jellyfin.androidtv.ui.base.ProvideTextStyle
 import org.jellyfin.androidtv.ui.base.button.Button
 import org.jellyfin.androidtv.ui.base.button.ButtonDefaults
+import org.jellyfin.design.Tokens
 
 @Composable
 fun PopoverMenu(
 	modifier: Modifier = Modifier,
-	paddingValues: PaddingValues = PaddingValues(4.dp),
+	paddingValues: PaddingValues = PaddingValues(Tokens.Space.spaceXs),
 	content: @Composable ColumnScope.() -> Unit,
 ) = Column(
 	modifier = Modifier
@@ -38,7 +38,7 @@ fun PopoverMenu(
 fun PopoverMenuItem(
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier,
-	shape: Shape = RoundedCornerShape(3.dp),
+	shape: Shape = JellyfinTheme.shapes.extraSmall,
 	trailingContent: (@Composable () -> Unit)? = null,
 	content: @Composable RowScope.() -> Unit,
 ) = Button(
@@ -48,16 +48,27 @@ fun PopoverMenuItem(
 		.then(modifier),
 	shape = shape,
 	colors = ButtonDefaults.colors(
-		containerColor = Color.Transparent,
+		containerColor = JellyfinTheme.colorScheme.listButton,
+		contentColor = JellyfinTheme.colorScheme.listHeadline,
+		focusedContainerColor = JellyfinTheme.colorScheme.listButtonFocused,
+		focusedContentColor = JellyfinTheme.colorScheme.listHeadline,
+	),
+	contentPadding = PaddingValues(
+		horizontal = Tokens.Space.spaceMd,
+		vertical = Tokens.Space.spaceSm,
 	),
 ) {
 	Row(
 		modifier = Modifier.weight(1f),
 		verticalAlignment = Alignment.CenterVertically,
-		content = content,
-	)
+	) {
+		ProvideTextStyle(JellyfinTheme.typography.listHeadline) {
+			content()
+		}
+	}
+
 	trailingContent?.let { content ->
-		Spacer(Modifier.width(16.dp))
+		Spacer(Modifier.width(Tokens.Space.spaceMd))
 
 		content()
 	}
