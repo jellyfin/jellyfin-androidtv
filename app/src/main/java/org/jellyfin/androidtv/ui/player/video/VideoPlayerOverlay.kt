@@ -11,7 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
+import org.jellyfin.androidtv.ui.composable.modifier.overscan
 import org.jellyfin.androidtv.ui.composable.rememberQueueEntry
 import org.jellyfin.androidtv.ui.player.base.PlayerOverlayLayout
 import org.jellyfin.androidtv.ui.player.base.rememberPlayerOverlayVisibility
@@ -29,6 +32,7 @@ fun VideoPlayerOverlay(
 	mediaToastRegistry: MediaToastRegistry,
 ) {
 	val visibilityState = rememberPlayerOverlayVisibility()
+	val overlayFocusRequester = remember { FocusRequester() }
 	var showPlaybackInfo by remember { mutableStateOf(false) }
 
 	val entry by rememberQueueEntry(playbackManager)
@@ -36,6 +40,8 @@ fun VideoPlayerOverlay(
 
 	Box(modifier = modifier) {
 		PlayerOverlayLayout(
+			modifier = Modifier
+				.focusRequester(overlayFocusRequester),
 			visibilityState = visibilityState,
 			header = {
 				Column {
@@ -47,9 +53,20 @@ fun VideoPlayerOverlay(
 			controls = {
 				VideoPlayerControls(
 					playbackManager = playbackManager,
+					hideOverlay = visibilityState.hide,
 					onPlaybackInfoClick = { showPlaybackInfo = !showPlaybackInfo },
 				)
 			},
+			extraContent = {
+				VideoPlayerSkipPrompt(
+					playbackManager = playbackManager,
+					overlayVisibility = visibilityState,
+					onRestoreFocus = { overlayFocusRequester.requestFocus() },
+					modifier = Modifier
+						.align(Alignment.BottomEnd)
+						.overscan(),
+				)
+			}
 		)
 
 		// Playback info overlay - positioned below header area, always visible when enabled
