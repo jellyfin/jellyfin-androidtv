@@ -2,7 +2,6 @@ package org.jellyfin.androidtv.preference
 
 import android.content.Context
 import androidx.preference.PreferenceManager
-import org.jellyfin.androidtv.preference.UserPreferences.Companion.screensaverInAppEnabled
 import org.jellyfin.androidtv.preference.constant.AVCLevel
 import org.jellyfin.androidtv.preference.constant.AppTheme
 import org.jellyfin.androidtv.preference.constant.AudioBehavior
@@ -28,6 +27,7 @@ import org.jellyfin.preference.store.SharedPreferenceStore
 import org.jellyfin.preference.stringPreference
 import org.jellyfin.sdk.model.api.MediaSegmentType
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * User preferences are configurable by the user and change behavior of the application.
@@ -287,6 +287,12 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 				MediaSegmentType.OUTRO to MediaSegmentAction.ASK_TO_SKIP,
 			).toMediaSegmentActionsString()
 		)
+
+		/**
+		 * Time in milliseconds before the media segment skip prompt outside the controls overlay will hide.
+		 * A value of 0 (or lower) disables the timeout and keeps the prompt showing during the entire segment.
+		 */
+		var mediaSegmentSkipPromptTimeout = longPreference("media_segment_skip_prompt_timeout", 8.seconds.inWholeMilliseconds)
 
 		/**
 		 * Preferred behavior for player aspect ratio (zoom mode).
