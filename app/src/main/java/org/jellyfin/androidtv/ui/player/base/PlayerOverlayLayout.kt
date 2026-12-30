@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -121,16 +122,6 @@ fun PlayerOverlayLayout(
 				contentAlignment = Alignment.BottomCenter,
 				modifier = Modifier
 					.fillMaxWidth()
-					.fillMaxHeight(1f / 3)
-					.background(
-						brush = Brush.verticalGradient(
-							colors = listOf(
-								Color.Transparent,
-								Color.Black.copy(alpha = 0.8f),
-							)
-						)
-					)
-					.overscan()
 					.focusProperties {
 						// Hide overlay when focus is moved out by going up
 						onExit = {
@@ -140,14 +131,31 @@ fun PlayerOverlayLayout(
 								cancelFocusChange()
 							}
 						}
-					},
+					}
+					.focusGroup(),
 			) {
-				JellyfinTheme(
-					colorScheme = JellyfinTheme.colorScheme.copy(
-						button = Color.Transparent
-					)
-				) {
-					controls()
+				Box(
+					modifier = Modifier
+						.fillMaxWidth()
+						.fillMaxHeight(1f / 3)
+						.background(
+							brush = Brush.verticalGradient(
+								colors = listOf(
+									Color.Transparent,
+									Color.Black.copy(alpha = 0.8f),
+								)
+							)
+						)
+				)
+
+				Box(modifier = Modifier.overscan()) {
+					JellyfinTheme(
+						colorScheme = JellyfinTheme.colorScheme.copy(
+							button = Color.Transparent
+						)
+					) {
+						controls()
+					}
 				}
 			}
 		}
