@@ -9,7 +9,7 @@ import org.jellyfin.androidtv.preference.constant.BitstreamAudioFormat
 import org.jellyfin.androidtv.preference.constant.BitstreamAudioMode
 import org.jellyfin.androidtv.preference.constant.HdrFormat
 import org.jellyfin.androidtv.preference.constant.HdrOverrideMode
-import org.jellyfin.androidtv.util.profile.codec.isPassthroughAudioAvailable
+import org.jellyfin.androidtv.util.profile.codec.AudioPassthroughCapabilities
 import org.jellyfin.sdk.model.ServerVersion
 import org.jellyfin.sdk.model.api.CodecType
 import org.jellyfin.sdk.model.api.DeviceProfile
@@ -49,6 +49,13 @@ private val supportedAudioCodecs = arrayOf(
 	Codec.Audio.PCM_S24LE,
 	Codec.Audio.TRUEHD,
 	Codec.Audio.VORBIS,
+)
+
+private val bitstreamAudioCodecs = mapOf(
+	BitstreamAudioFormat.AC3 to listOf(Codec.Audio.AC3),
+	BitstreamAudioFormat.EAC3 to listOf(Codec.Audio.EAC3),
+	BitstreamAudioFormat.DTS to listOf(Codec.Audio.DTS, Codec.Audio.DCA),
+	BitstreamAudioFormat.TRUEHD to listOf(Codec.Audio.TRUEHD),
 )
 
 private val hlsMpegTsAudioCodecs = arrayOf(
@@ -95,30 +102,19 @@ private fun UserPreferences.getHdrRangeTypesFor(mode: HdrOverrideMode): Set<Vide
 		.filter { this[it.preference] == mode }
 		.flatMapTo(mutableSetOf()) { it.videoRangeTypes }
 
-private fun UserPreferences.isAudioCodecEnabled(
-	context: Context,
-	format: BitstreamAudioFormat,
-	mediaTest: MediaCodecCapabilitiesTest,
-): Boolean = when (this[format.preference]) {
-	BitstreamAudioMode.AUTO -> isPassthroughAudioAvailable(context, format.mimeType) || mediaTest.hasAudioDecoder(format.mimeType)
-	BitstreamAudioMode.ENABLE -> true
-	BitstreamAudioMode.DISABLE -> false
-}
-
 fun createDeviceProfile(
 	context: Context,
 	userPreferences: UserPreferences,
 	serverVersion: ServerVersion,
 ): DeviceProfile {
 	val mediaTest = MediaCodecCapabilitiesTest(userPreferences[UserPreferences.softwareCodecsEnabled])
+	val passthrough = AudioPassthroughCapabilities(context)
 
 	return createDeviceProfile(
 		mediaTest = mediaTest,
 		maxBitrate = userPreferences.getMaxBitrate(),
-		isAC3PrefEnabled = userPreferences.isAudioCodecEnabled(context, BitstreamAudioFormat.AC3, mediaTest),
-		isEAC3PrefEnabled = userPreferences.isAudioCodecEnabled(context, BitstreamAudioFormat.EAC3, mediaTest),
-		isDTSPrefEnabled = userPreferences.isAudioCodecEnabled(context, BitstreamAudioFormat.DTS, mediaTest),
-		isTrueHDPrefEnabled = userPreferences.isAudioCodecEnabled(context, BitstreamAudioFormat.TRUEHD, mediaTest),
+		bitstreamAudioModes = BitstreamAudioFormat.entries.associateWith { userPreferences[it.preference] },
+		getPassthroughChannelCounts = { format -> passthrough.getSupportedChannelCounts(format.mimeType) },
 		downMixAudio = userPreferences[UserPreferences.audioBehaviour] == AudioBehavior.DOWNMIX_TO_STEREO,
 		assDirectPlay = userPreferences[UserPreferences.assDirectPlay],
 		pgsDirectPlay = userPreferences[UserPreferences.pgsDirectPlay],
@@ -132,10 +128,8 @@ fun createDeviceProfile(
 fun createDeviceProfile(
 	mediaTest: MediaCodecCapabilitiesTest,
 	maxBitrate: Int,
-	isAC3PrefEnabled: Boolean,
-	isEAC3PrefEnabled: Boolean,
-	isDTSPrefEnabled: Boolean,
-	isTrueHDPrefEnabled: Boolean,
+	bitstreamAudioModes: Map<BitstreamAudioFormat, BitstreamAudioMode>,
+	getPassthroughChannelCounts: (BitstreamAudioFormat) -> List<Int>,
 	downMixAudio: Boolean,
 	assDirectPlay: Boolean,
 	pgsDirectPlay: Boolean,
@@ -144,19 +138,6 @@ fun createDeviceProfile(
 	forceEnabledHdr: Set<VideoRangeType>,
 	forceDisabledHdr: Set<VideoRangeType>
 ) = buildDeviceProfile {
-	val allowedAudioCodecs = when {
-		downMixAudio -> downmixSupportedAudioCodecs
-		else -> supportedAudioCodecs
-	}.filter { codec ->
-		when (codec) {
-			Codec.Audio.AC3 -> isAC3PrefEnabled
-			Codec.Audio.EAC3 -> isEAC3PrefEnabled
-			Codec.Audio.TRUEHD -> isTrueHDPrefEnabled
-			Codec.Audio.DTS, Codec.Audio.DCA -> isDTSPrefEnabled
-			else -> true
-		}
-	}.toTypedArray()
-
 	val supportsHevc = mediaTest.supportsHevc()
 	val supportsHevcMain10 = mediaTest.supportsHevcMain10()
 	val hevcMainLevel = userHEVCLevel ?: mediaTest.getHevcMainLevel()
@@ -172,6 +153,31 @@ fun createDeviceProfile(
 	val maxResolutionHevc = mediaTest.getMaxResolution(MimeTypes.VIDEO_H265)
 	val maxResolutionAV1 = mediaTest.getMaxResolution(MimeTypes.VIDEO_AV1)
 	val maxResolutionVC1 = mediaTest.getMaxResolution(MimeTypes.VIDEO_VC1)
+
+	val disabledAudioCodecs = mutableSetOf<String>()
+	val passthroughChannelCounts = mutableMapOf<String, List<Int>>()
+
+	for ((format, codecs) in bitstreamAudioCodecs) {
+		when (bitstreamAudioModes.getValue(format)) {
+			BitstreamAudioMode.ENABLE -> Unit
+			BitstreamAudioMode.DISABLE -> disabledAudioCodecs.addAll(codecs)
+			BitstreamAudioMode.AUTO -> {
+				if (mediaTest.hasAudioDecoder(format.mimeType)) continue
+
+				val channelCounts = getPassthroughChannelCounts(format)
+				if (channelCounts.isEmpty()) {
+					disabledAudioCodecs.addAll(codecs)
+				} else {
+					passthroughChannelCounts[codecs.joinToString(",")] = channelCounts
+				}
+			}
+		}
+	}
+
+	val allowedAudioCodecs = when {
+		downMixAudio -> downmixSupportedAudioCodecs
+		else -> supportedAudioCodecs
+	}.filterNot(disabledAudioCodecs::contains).toTypedArray()
 
 	/// HDR capabilities
 
@@ -566,12 +572,31 @@ fun createDeviceProfile(
 		}
 	}
 
-	// Audio channel profile
+	// Audio channel profiles
 	codecProfile {
 		type = CodecType.VIDEO_AUDIO
 
 		conditions {
 			ProfileConditionValue.AUDIO_CHANNELS lowerThanOrEquals if (downMixAudio) 2 else 8
+		}
+	}
+
+	if (!downMixAudio) {
+		for ((codecNames, channelCounts) in passthroughChannelCounts) {
+			val maxChannelCount = channelCounts.maxOrNull() ?: continue
+			val supportedChannelCounts = channelCounts.map(Int::toString)
+
+			for (codecType in listOf(CodecType.AUDIO, CodecType.VIDEO_AUDIO)) {
+				codecProfile {
+					type = codecType
+					codec = codecNames
+
+					conditions {
+						ProfileConditionValue.AUDIO_CHANNELS inCollection supportedChannelCounts
+						ProfileConditionValue.AUDIO_CHANNELS lowerThanOrEquals maxChannelCount
+					}
+				}
+			}
 		}
 	}
 

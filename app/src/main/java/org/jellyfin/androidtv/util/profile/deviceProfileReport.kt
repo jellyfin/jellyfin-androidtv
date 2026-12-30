@@ -19,7 +19,7 @@ import org.jellyfin.androidtv.util.appendItem
 import org.jellyfin.androidtv.util.appendSection
 import org.jellyfin.androidtv.util.appendValue
 import org.jellyfin.androidtv.util.buildMarkdown
-import org.jellyfin.androidtv.util.profile.codec.isPassthroughAudioAvailable
+import org.jellyfin.androidtv.util.profile.codec.AudioPassthroughCapabilities
 import org.jellyfin.sdk.api.client.util.ApiSerializer
 import org.jellyfin.sdk.model.ServerVersion
 import kotlin.time.Duration.Companion.nanoseconds
@@ -166,11 +166,12 @@ fun createDeviceProfileReport(
 		}
 	}
 
-	appendDetails("Audio passthrough capabilities") {
-		appendLine("***AC3 (2.0)***: ${isPassthroughAudioAvailable(context, MimeTypes.AUDIO_AC3)}")
-		appendLine("***EAC3 (2.0)***: ${isPassthroughAudioAvailable(context, MimeTypes.AUDIO_E_AC3)}")
-		appendLine("***DTS (2.0)***: ${isPassthroughAudioAvailable(context, MimeTypes.AUDIO_DTS)}")
-		appendLine("***TrueHD (2.0)***: ${isPassthroughAudioAvailable(context, MimeTypes.AUDIO_TRUEHD)}")
+	appendDetails("Audio passthrough channel counts") {
+		val passthrough = AudioPassthroughCapabilities(context)
+		listOf(MimeTypes.AUDIO_AC3, MimeTypes.AUDIO_E_AC3, MimeTypes.AUDIO_DTS, MimeTypes.AUDIO_TRUEHD).forEach { mimeType ->
+			val channelCounts = passthrough.getSupportedChannelCounts(mimeType)
+			appendLine("***$mimeType***: ${channelCounts.joinToString().ifEmpty { "None" }}")
+		}
 		appendLine()
 	}
 
