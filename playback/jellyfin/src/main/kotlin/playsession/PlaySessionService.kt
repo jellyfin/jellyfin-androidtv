@@ -44,7 +44,7 @@ class PlaySessionService(
 						val position = event.position ?: return@onEach
 
 						when (event.state) {
-							PlayState.PLAYING -> onPlayStatePlaying(stream, position)
+							PlayState.PLAYING -> onPlayStatePlaying(stream, position, event.buffering)
 							PlayState.PAUSED -> onPlayStatePaused(stream, position)
 							PlayState.STOPPED, PlayState.ERROR -> sendStreamStop(stream, position)
 						}
@@ -58,11 +58,11 @@ class PlaySessionService(
 			.launchIn(coroutineScope)
 	}
 
-	private suspend fun onPlayStatePlaying(stream: PlayableMediaStream, position: Duration) {
+	private suspend fun onPlayStatePlaying(stream: PlayableMediaStream, position: Duration, buffering: Boolean) {
 		if (lastReportedStream === stream && lastReportedPlayState == PlayState.PAUSED) {
 			lastReportedPlayState = PlayState.PLAYING
 			sendStreamUpdate(stream, position, paused = false)
-		} else {
+		} else if (!buffering) {
 			sendStreamStart(stream, position)
 		}
 	}
