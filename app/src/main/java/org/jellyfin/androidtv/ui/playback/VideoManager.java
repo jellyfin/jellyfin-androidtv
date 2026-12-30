@@ -488,11 +488,63 @@ public class VideoManager {
 
         // offset the stream index to account for external streams
         int exoTrackID = offsetStreamIndex(matchedIndex, true, allStreams);
-        if (exoTrackID < 0)
+        if (exoTrackID >= 0) {
+            Timber.d("re-retrieved exoplayer track index %s", exoTrackID);
+            return exoTrackID;
+        }
+
+        // Fallback for containers (such as MPEG-TS) where ExoPlayer uses PIDs instead of sequential stream indices
+        int selectedOrdinal = -1;
+        int currentOrdinal = 0;
+        for (Tracks.Group groupInfo : exoTracks.getGroups()) {
+            if (groupInfo.getType() != chosenTrackType)
+                continue;
+            TrackGroup group = groupInfo.getMediaTrackGroup();
+            for (int i = 0; i < group.length; i++) {
+                if (groupInfo.isTrackSelected(i)) {
+                    selectedOrdinal = currentOrdinal;
+                    break;
+                }
+                currentOrdinal++;
+            }
+            if (selectedOrdinal >= 0)
+                break;
+        }
+
+        int fallbackIndex = findStreamIndexByOrdinal(selectedOrdinal, streamType, allStreams);
+        if (fallbackIndex < 0)
             return -1;
 
-        Timber.d("re-retrieved exoplayer track index %s", exoTrackID);
-        return exoTrackID;
+        Timber.d("re-retrieved exoplayer track index %s via ordinal %s", fallbackIndex, selectedOrdinal);
+        return fallbackIndex;
+    }
+
+    static int findStreamOrdinal(int streamIndex, @Nullable org.jellyfin.sdk.model.api.MediaStreamType streamType, @Nullable List<org.jellyfin.sdk.model.api.MediaStream> allStreams) {
+        if (streamType == null || allStreams == null)
+            return -1;
+        int ordinal = 0;
+        for (MediaStream stream : allStreams) {
+            if (stream.isExternal() || stream.getType() != streamType)
+                continue;
+            if (stream.getIndex() == streamIndex)
+                return ordinal;
+            ordinal++;
+        }
+        return -1;
+    }
+
+    static int findStreamIndexByOrdinal(int targetOrdinal, @Nullable org.jellyfin.sdk.model.api.MediaStreamType streamType, @Nullable List<org.jellyfin.sdk.model.api.MediaStream> allStreams) {
+        if (targetOrdinal < 0 || streamType == null || allStreams == null)
+            return -1;
+        int ordinal = 0;
+        for (MediaStream stream : allStreams) {
+            if (stream.isExternal() || stream.getType() != streamType)
+                continue;
+            if (ordinal == targetOrdinal)
+                return stream.getIndex();
+            ordinal++;
+        }
+        return -1;
     }
 
     public boolean setExoPlayerTrack(int index, @Nullable org.jellyfin.sdk.model.api.MediaStreamType streamType, @Nullable List<org.jellyfin.sdk.model.api.MediaStream> allStreams) {
@@ -523,6 +575,14 @@ public class VideoManager {
 
         Tracks exoTracks = mExoPlayer.getCurrentTracks();
         TrackGroup matchedGroup = null;
+        int matchedTrackIndex = 0;
+        int targetOrdinal = findStreamOrdinal(index, streamType, allStreams);
+        int currentOrdinal = 0;
+        TrackGroup ordinalGroup = null;
+        int ordinalTrackIndex = 0;
+        boolean ordinalSupported = false;
+        boolean ordinalSelected = false;
+
         for (Tracks.Group groupInfo : exoTracks.getGroups()) {
             // Group level information.
             @C.TrackType int trackType = groupInfo.getType();
@@ -538,6 +598,14 @@ public class VideoManager {
 
                 if (trackType != chosenTrackType)
                     continue;
+
+                if (currentOrdinal == targetOrdinal) {
+                    ordinalGroup = group;
+                    ordinalTrackIndex = i;
+                    ordinalSupported = isSupported;
+                    ordinalSelected = isSelected;
+                }
+                currentOrdinal++;
 
                 int id;
                 try {
@@ -565,7 +633,22 @@ public class VideoManager {
 
                 Timber.i("matched exoplayer track %s to mediaStream track %s", trackFormat.id, index);
                 matchedGroup = group;
+                matchedTrackIndex = i;
             }
+        }
+
+        if (matchedGroup == null && ordinalGroup != null) {
+            if (!ordinalSupported) {
+                Timber.d("ordinal-matched track is not compatible");
+                return false;
+            }
+            if (ordinalSelected) {
+                Timber.d("ordinal-matched track is already selected");
+                return true;
+            }
+            Timber.i("matched exoplayer track at ordinal %s to mediaStream track %s", targetOrdinal, index);
+            matchedGroup = ordinalGroup;
+            matchedTrackIndex = ordinalTrackIndex;
         }
 
         if (matchedGroup == null)
@@ -573,7 +656,7 @@ public class VideoManager {
 
         try {
             TrackSelectionParameters.Builder mExoPlayerSelectionParams = mExoPlayer.getTrackSelectionParameters().buildUpon();
-            mExoPlayerSelectionParams.setOverrideForType(new TrackSelectionOverride(matchedGroup, 0));
+            mExoPlayerSelectionParams.setOverrideForType(new TrackSelectionOverride(matchedGroup, matchedTrackIndex));
             mExoPlayer.setTrackSelectionParameters(mExoPlayerSelectionParams.build());
         } catch (Exception e) {
             Timber.w("Error setting track selection");
