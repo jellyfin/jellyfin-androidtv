@@ -36,19 +36,20 @@ fun rememberPlayerPositionInfo(
 	precision: Duration = 1.seconds,
 ): MutableState<PositionInfo> {
 	val playState by playbackManager.state.playState.collectAsState()
+	val buffering by playbackManager.state.buffering.collectAsState()
 
 	val positionInfo = remember(playbackManager) { mutableStateOf(playbackManager.state.positionInfo) }
 
-	LaunchedEffect(playbackManager, playState, precision) {
+	LaunchedEffect(playbackManager, playState, buffering, precision) {
 		val precisionMs = precision.inWholeMilliseconds.coerceAtLeast(1L)
 
 		while (true) {
 			val position = playbackManager.state.positionInfo
 			positionInfo.value = position
 
-			val delayDuration = when (playState) {
-				PlayState.PLAYING -> (precisionMs - position.active.inWholeMilliseconds % precisionMs).milliseconds
-				PlayState.PAUSED -> precisionMs.milliseconds
+			val delayDuration = when {
+				playState == PlayState.PLAYING && !buffering -> (precisionMs - position.active.inWholeMilliseconds % precisionMs).milliseconds
+				playState == PlayState.PLAYING || playState == PlayState.PAUSED -> precisionMs.milliseconds
 				else -> break
 			}
 
@@ -64,11 +65,12 @@ fun rememberPlayerProgress(
 	playbackManager: PlaybackManager = koinInject(),
 ): State<Float> {
 	val playState by playbackManager.state.playState.collectAsState()
+	val buffering by playbackManager.state.buffering.collectAsState()
 	val active = playbackManager.state.positionInfo.active
 	val duration = playbackManager.state.positionInfo.duration
 
 	return rememberPlayerProgress(
-		playing = playState == PlayState.PLAYING,
+		playing = playState == PlayState.PLAYING && !buffering,
 		active = active,
 		duration = duration,
 	)
