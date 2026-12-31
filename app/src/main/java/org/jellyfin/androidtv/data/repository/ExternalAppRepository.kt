@@ -18,6 +18,11 @@ class ExternalAppRepository(
 	companion object {
 		const val SAMPLE_VIDEO_URL = "http://jellyfin.local/query.mp4"
 		const val MEDIA_TYPE_VIDEO = "video/*"
+
+		private val ignoredPackages = setOf(
+			// Fire TV stub
+			"com.amazon.dummy.gallery",
+		)
 	}
 
 	private val externalPlayerAppIntent = Intent(Intent.ACTION_VIEW).apply {
@@ -28,6 +33,7 @@ class ExternalAppRepository(
 		.queryIntentActivities(externalPlayerAppIntent, 0)
 		// Hide apps with priority below zero (system stubs)
 		.filter { it.priority >= 0 }
+		.filterNot { it.activityInfo?.packageName in ignoredPackages }
 
 	fun getCurrentExternalPlayerApp(context: Context): ActivityInfo? {
 		// Validate if external app should be used at all
@@ -38,6 +44,7 @@ class ExternalAppRepository(
 		val resolvedInfo = userPreferences[UserPreferences.externalPlayerComponentName]
 			.takeIf { it.isNotEmpty() }
 			?.let(ComponentName::unflattenFromString)
+			?.takeUnless { it.packageName in ignoredPackages }
 			?.runCatching { context.packageManager.getActivityInfo(this, 0) }
 			?.getOrNull()
 		if (resolvedInfo != null) return resolvedInfo
