@@ -157,16 +157,11 @@ class ExoPlayerBackend(
 
 	inner class PlayerListener : Player.Listener {
 		override fun onIsPlayingChanged(isPlaying: Boolean) {
-			val state = when {
-				isPlaying -> PlayState.PLAYING
-				exoPlayer.playbackState == Player.STATE_IDLE || exoPlayer.playbackState == Player.STATE_ENDED -> PlayState.STOPPED
-				else -> PlayState.PAUSED
-			}
-			reportPlayState(state)
+			reportPlayState()
 		}
 
 		override fun onPlayerError(error: PlaybackException) {
-			reportPlayState(PlayState.ERROR)
+			reportPlayState(PlayState.ERROR, buffering = false)
 		}
 
 		override fun onVideoSizeChanged(size: VideoSize) {
@@ -180,12 +175,16 @@ class ExoPlayerBackend(
 		}
 
 		override fun onPlaybackStateChanged(playbackState: Int) {
-			onIsPlayingChanged(exoPlayer.isPlaying)
+			reportPlayState()
 		}
 
 		override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
 			if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
 				listener?.onMediaStreamEnd(requireNotNull(currentStream), exoPlayer.currentPosition.milliseconds)
+			}
+
+			if (exoPlayer.playbackState == Player.STATE_BUFFERING) {
+				reportPlayState()
 			}
 		}
 
@@ -370,10 +369,20 @@ class ExoPlayerBackend(
 		timedEventState.setTimedEvents(exoPlayer, timedEvents)
 	}
 
-	private fun reportPlayState(state: PlayState) {
+	private fun reportPlayState() {
+		val state = when (exoPlayer.playbackState) {
+			Player.STATE_IDLE, Player.STATE_ENDED -> PlayState.STOPPED
+			Player.STATE_BUFFERING -> if (exoPlayer.playWhenReady) PlayState.PLAYING else PlayState.PAUSED
+			else -> if (exoPlayer.isPlaying) PlayState.PLAYING else PlayState.PAUSED
+		}
+
+		reportPlayState(state, exoPlayer.playbackState == Player.STATE_BUFFERING)
+	}
+
+	private fun reportPlayState(state: PlayState, buffering: Boolean) {
 		val entry = exoPlayer.currentMediaItem?.localConfiguration?.tag as? QueueEntry
 		val stream = entry?.mediaStream
 		val position = stream?.let { exoPlayer.currentPosition.milliseconds }
-		listener?.onPlayStateChange(state, stream, position)
+		listener?.onPlayStateChange(state, buffering, stream, position)
 	}
 }

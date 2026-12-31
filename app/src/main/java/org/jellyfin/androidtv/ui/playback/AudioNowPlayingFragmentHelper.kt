@@ -107,13 +107,14 @@ fun initializePreviewView(
 		// Display lyrics overlay
 		if (lyrics != null) {
 			val playState by remember { playbackManager.state.playState }.collectAsState()
+			val buffering by playbackManager.state.buffering.collectAsState()
 			val positionInfo by rememberPlayerPositionInfo(playbackManager)
 
 			LyricsDtoBox(
 				lyricDto = lyrics,
 				currentTimestamp = positionInfo.active,
 				duration = positionInfo.duration,
-				paused = playState != PlayState.PLAYING,
+				paused = playState != PlayState.PLAYING || buffering,
 				fontSize = 12.sp,
 				color = Color.White,
 				modifier = Modifier
