@@ -58,7 +58,7 @@ class TimedEventState {
 		}
 	}
 
-	fun onSeek(from: Duration, to: Duration, duration: Duration) {
+	fun onSeek(from: Duration, to: Duration, duration: Duration?) {
 		val activating = mutableListOf<TimedEvent.Block>()
 
 		for ((timedEvent) in _currentEvents) {
@@ -155,7 +155,7 @@ class TimedEventState {
 	private fun Duration.withMediaDuration(duration: Duration?): Duration? = when {
 		isNegative() -> when (duration) {
 			null -> null
-			else -> (duration + this).takeIf { it >= Duration.ZERO }
+			else -> (duration + this).coerceAtLeast(Duration.ZERO)
 		}
 
 		else -> this
