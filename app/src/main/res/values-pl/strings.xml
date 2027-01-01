@@ -723,4 +723,9 @@
     <string name="lbl_3d">3D</string>
     <string name="more">Więcej</string>
     <string name="playback_speed_value">%1$.2fx</string>
+    <string name="segment_skip_commercial">Pomiń reklamę</string>
+    <string name="segment_skip_intro">Pomiń wstęp</string>
+    <string name="segment_skip_outro">Pomiń zakończenie</string>
+    <string name="segment_skip_preview">Pomiń zapowiedź</string>
+    <string name="segment_skip_recap">Pomiń podsumowanie</string>
 </resources>
