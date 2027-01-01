@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.view.View
 import android.widget.Toast
 import androidx.core.view.isVisible
+import androidx.leanback.widget.Row
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -12,8 +13,11 @@ import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.data.model.DataRefreshService
 import org.jellyfin.androidtv.data.repository.ItemMutationRepository
 import org.jellyfin.androidtv.data.repository.ItemRepository
+import org.jellyfin.androidtv.ui.itemhandling.ItemRowAdapter
 import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
+import org.jellyfin.androidtv.ui.presentation.CardPresenter
+import org.jellyfin.androidtv.ui.presentation.MutableObjectAdapter
 import org.jellyfin.androidtv.util.TimeUtils
 import org.jellyfin.androidtv.util.apiclient.getSeriesOverview
 import org.jellyfin.androidtv.util.popupMenu
@@ -224,6 +228,43 @@ fun FullDetailsFragment.populatePreviousButton() {
 		mPrevButton.isVisible = previousItem != null
 
 		showMoreButtonIfNeeded()
+	}
+}
+
+fun FullDetailsFragment.addNextEpisodesRow(adapter: MutableObjectAdapter<Row>) {
+	val seasonId = mBaseItem.seasonId ?: return
+	val indexNumber = mBaseItem.indexNumber ?: return
+	val api by inject<ApiClient>()
+
+	lifecycleScope.launch {
+		val episodes = try {
+			withContext(Dispatchers.IO) {
+				api.tvShowsApi.getEpisodes(
+					seriesId = requireNotNull(mBaseItem.seriesId),
+					seasonId = seasonId,
+					fields = ItemRepository.itemFields,
+				).content.items
+			}
+		} catch (err: ApiClientException) {
+			Timber.w(err, "Failed to get next episodes")
+			return@launch
+		}
+
+		// Filter by episode number instead of using it as a list offset,
+		// which breaks when episode numbers are missing from the season.
+		val nextEpisodes = episodes
+			.filter { (it.indexNumber ?: 0) > indexNumber }
+			.take(20)
+		if (nextEpisodes.isEmpty()) return@launch
+
+		val nextAdapter = ItemRowAdapter(
+			requireContext(),
+			nextEpisodes,
+			CardPresenter(true, 120),
+			adapter,
+			true,
+		)
+		addItemRow(adapter, nextAdapter, 5, getString(R.string.lbl_next_episode))
 	}
 }
 

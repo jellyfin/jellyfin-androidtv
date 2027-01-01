@@ -621,9 +621,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 }
 
                 if (mBaseItem.getSeasonId() != null && mBaseItem.getIndexNumber() != null) {
-                    // query index is zero-based but episode no is not
-                    ItemRowAdapter nextAdapter = new ItemRowAdapter(requireContext(), BrowsingUtils.createNextEpisodesRequest(mBaseItem.getSeasonId(), mBaseItem.getIndexNumber()), 0, false, true, new CardPresenter(true, 120), adapter);
-                    addItemRow(adapter, nextAdapter, 5, getString(R.string.lbl_next_episode));
+                    FullDetailsFragmentHelperKt.addNextEpisodesRow(this, adapter);
                 }
 
                 //Guest stars

@@ -113,14 +113,15 @@ fun ItemRowAdapter.retrieveNextUpItems(api: ApiClient, query: GetNextUpRequest) 
 				val episodesResponse = withContext(Dispatchers.IO) {
 					api.itemsApi.getItems(
 						parentId = firstNextUp.seasonId,
-						startIndex = firstNextUp.indexNumber,
 					).content
 				}
 
 				// Combine the next up episode with the additionally retrieved episodes
+				// Filter by episode number instead of using it as a list offset,
+				// seasons can be missing episode numbers
 				val items = buildList {
 					add(firstNextUp)
-					addAll(episodesResponse.items)
+					addAll(episodesResponse.items.filter { (it.indexNumber ?: 0) > (firstNextUp.indexNumber ?: 0) })
 				}
 
 				setItems(
