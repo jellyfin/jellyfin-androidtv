@@ -15,12 +15,11 @@ import org.jellyfin.playback.jellyfin.queue.baseItem
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.mediaSegmentsApi
 import org.jellyfin.sdk.model.api.MediaSegmentDto
-import org.jellyfin.sdk.model.api.MediaSegmentType
 import org.jellyfin.sdk.model.extensions.ticks
 
 class MediaSegmentService(
 	private val api: ApiClient,
-	private val skipTypes: Set<MediaSegmentType>,
+	private val registry: MediaSegmentActionRegistry,
 ) : PlayerService() {
 	companion object {
 		const val TIMED_EVENT_PREFIX = "MediaSegment:"
@@ -58,7 +57,7 @@ class MediaSegmentService(
 		// Add current media segments
 		val mediaSegments = entry.mediaSegments.orEmpty()
 		for (mediaSegment in mediaSegments) {
-			for (timedEvents in mediaSegment.asTimedEvents()) {
+			for (timedEvents in getTimedEvents(entry, mediaSegment, registry.getAction(mediaSegment))) {
 				events.add(timedEvents)
 			}
 		}
@@ -67,21 +66,39 @@ class MediaSegmentService(
 		entry.timedEvents = events.ifEmpty { null }
 	}
 
-	private fun MediaSegmentDto.asTimedEvents(): List<TimedEvent> {
-		if (!skipTypes.contains(type)) return emptyList()
+	private fun getTimedEvents(entry: QueueEntry, segment: MediaSegmentDto, action: MediaSegmentAction): List<TimedEvent> = when (action) {
+		MediaSegmentAction.Ignore -> emptyList()
 
-		return listOf(
+		MediaSegmentAction.Skip -> listOf(
 			TimedEvent.Block(
-				key = "$TIMED_EVENT_PREFIX$id",
-				start = startTicks.ticks,
-				end = endTicks.ticks,
+				key = "$TIMED_EVENT_PREFIX${segment.id}",
+				start = segment.startTicks.ticks,
+				end = segment.endTicks.ticks,
 				onActivate = { metadata ->
 					if (metadata !is BlockActivation.Natural) return@Block
 
 					coroutineScope.launch(Dispatchers.Main) {
-						manager.state.seek(endTicks.ticks)
+						manager.state.seek(segment.endTicks.ticks)
 					}
 				}
+			)
+		)
+
+		is MediaSegmentAction.CustomInstant -> listOf(
+			TimedEvent.Instant(
+				key = "$TIMED_EVENT_PREFIX${segment.id}",
+				position = segment.startTicks.ticks,
+				onActivate = { action.onActivate(entry) },
+			)
+		)
+
+		is MediaSegmentAction.CustomBlock -> listOf(
+			TimedEvent.Block(
+				key = "$TIMED_EVENT_PREFIX${segment.id}",
+				start = segment.startTicks.ticks,
+				end = segment.endTicks.ticks,
+				onActivate = { metadata -> action.onActivate(entry, metadata) },
+				onDeactivate = { metadata -> action.onDeactivate(entry, metadata) },
 			)
 		)
 	}

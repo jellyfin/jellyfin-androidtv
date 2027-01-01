@@ -24,12 +24,14 @@ import org.jellyfin.androidtv.ui.player.video.control.PlaybackSpeedButton
 import org.jellyfin.androidtv.ui.player.video.control.PositionText
 import org.jellyfin.androidtv.ui.player.video.control.PreviousEntryButton
 import org.jellyfin.androidtv.ui.player.video.control.RewindButton
+import org.jellyfin.androidtv.ui.player.video.control.SkipPromptRow
 import org.jellyfin.playback.core.PlaybackManager
 import org.koin.compose.koinInject
 
 @Composable
 fun VideoPlayerControls(
 	playbackManager: PlaybackManager = koinInject(),
+	hideOverlay: () -> Unit,
 	onPlaybackInfoClick: () -> Unit = {},
 ) {
 	val playState by playbackManager.state.playState.collectAsState()
@@ -37,6 +39,8 @@ fun VideoPlayerControls(
 	Column(
 		verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
 	) {
+		SkipPromptRow(playbackManager, hideOverlay = hideOverlay)
+
 		Row(
 			horizontalArrangement = Arrangement.spacedBy(12.dp),
 			modifier = Modifier

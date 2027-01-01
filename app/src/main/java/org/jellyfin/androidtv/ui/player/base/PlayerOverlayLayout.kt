@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -30,7 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
@@ -49,15 +50,16 @@ fun PlayerOverlayLayout(
 	visibilityState: PlayerOverlayVisibilityState = rememberPlayerOverlayVisibility(),
 	header: (@Composable () -> Unit)? = null,
 	controls: (@Composable () -> Unit)? = null,
+	extraContent: (@Composable () -> Unit)? = null,
 ) = Box(
 	modifier = modifier
 		.fillMaxSize()
 		.focusable()
-		.onPreviewKeyEvent {
+		.onKeyEvent {
 			// Close when pressing back
 			if (it.key == Key.Back) {
 				if (visibilityState.visible && it.type == KeyEventType.KeyUp && !it.nativeKeyEvent.isCanceled) visibilityState.hide()
-				return@onPreviewKeyEvent visibilityState.visible
+				return@onKeyEvent visibilityState.visible
 			}
 
 			// Reset hide timer on key presses
@@ -121,16 +123,6 @@ fun PlayerOverlayLayout(
 				contentAlignment = Alignment.BottomCenter,
 				modifier = Modifier
 					.fillMaxWidth()
-					.fillMaxHeight(1f / 3)
-					.background(
-						brush = Brush.verticalGradient(
-							colors = listOf(
-								Color.Transparent,
-								Color.Black.copy(alpha = 0.8f),
-							)
-						)
-					)
-					.overscan()
 					.focusProperties {
 						// Hide overlay when focus is moved out by going up
 						onExit = {
@@ -140,18 +132,37 @@ fun PlayerOverlayLayout(
 								cancelFocusChange()
 							}
 						}
-					},
+					}
+					.focusGroup(),
 			) {
-				JellyfinTheme(
-					colorScheme = JellyfinTheme.colorScheme.copy(
-						button = Color.Transparent
-					)
-				) {
-					controls()
+				Box(
+					modifier = Modifier
+						.fillMaxWidth()
+						.fillMaxHeight(1f / 3)
+						.background(
+							brush = Brush.verticalGradient(
+								colors = listOf(
+									Color.Transparent,
+									Color.Black.copy(alpha = 0.8f),
+								)
+							)
+						)
+				)
+
+				Box(modifier = Modifier.overscan()) {
+					JellyfinTheme(
+						colorScheme = JellyfinTheme.colorScheme.copy(
+							button = Color.Transparent
+						)
+					) {
+						controls()
+					}
 				}
 			}
 		}
 	}
+
+	if (extraContent != null) extraContent()
 }
 
 data class PlayerOverlayVisibilityState(
