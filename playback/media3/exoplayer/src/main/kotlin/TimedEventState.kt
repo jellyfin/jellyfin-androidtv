@@ -38,6 +38,7 @@ class TimedEventState {
 
 	fun setTimedEvents(exoPlayer: ExoPlayer, timedEvents: List<TimedEvent>) {
 		val mediaDuration = exoPlayer.duration.takeUnless { it == C.TIME_UNSET }?.milliseconds
+		val currentPosition = exoPlayer.currentPosition.milliseconds
 
 		// Removed events that no longer exist
 		val currentEventsIterator = _currentEvents.iterator()
@@ -55,6 +56,15 @@ class TimedEventState {
 
 			Timber.d("Creating timed event ${timedEvent.key}")
 			_currentEvents.add(timedEvent to timedEvent.createMessages(exoPlayer, mediaDuration))
+
+			// Activate the block if the current timing happens to be within
+			if (timedEvent is TimedEvent.Block) {
+				val start = timedEvent.start.withMediaDuration(mediaDuration)?.coerceAtLeast(1.milliseconds) ?: continue
+				val end = timedEvent.end.withMediaDuration(mediaDuration) ?: continue
+				if (currentPosition in start..<end) {
+					onActivate(timedEvent, BlockActivation.Added(currentPosition))
+				}
+			}
 		}
 	}
 

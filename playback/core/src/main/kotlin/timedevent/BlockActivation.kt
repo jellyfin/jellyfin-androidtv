@@ -20,4 +20,11 @@ sealed interface BlockActivation {
 		val from: Duration,
 		val to: Duration,
 	) : BlockActivation
+
+	/**
+	 * The block was activated when added while playback was already inside it at position [to].
+	 */
+	data class Added(
+		val to: Duration,
+	) : BlockActivation
 }
