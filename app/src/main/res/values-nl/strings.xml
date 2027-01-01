@@ -701,4 +701,9 @@
     <string name="lbl_3d">3D</string>
     <string name="more">Meer</string>
     <string name="playback_speed_value">%1$.2fx</string>
+    <string name="segment_skip_intro">Intro overslaan</string>
+    <string name="segment_skip_commercial">Reclame overslaan</string>
+    <string name="segment_skip_outro">Aftiteling overslaan</string>
+    <string name="segment_skip_preview">Voorvertoning overslaan</string>
+    <string name="segment_skip_recap">Terugblik overslaan</string>
 </resources>
