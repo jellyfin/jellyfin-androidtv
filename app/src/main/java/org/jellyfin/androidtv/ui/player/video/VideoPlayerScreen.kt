@@ -13,9 +13,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.jellyfin.androidtv.data.service.BackgroundService
 import org.jellyfin.androidtv.ui.ScreensaverLock
+import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.androidtv.ui.player.base.PlayerSubtitles
 import org.jellyfin.androidtv.ui.player.base.PlayerSurface
 import org.jellyfin.androidtv.ui.player.base.toast.MediaToastRegistry
@@ -33,6 +38,19 @@ fun VideoPlayerScreen() {
 	val backgroundService = koinInject<BackgroundService>()
 	LaunchedEffect(backgroundService) {
 		backgroundService.clearBackgrounds()
+	}
+
+	val navigationRepository = koinInject<NavigationRepository>()
+	val lifecycle = LocalLifecycleOwner.current.lifecycle
+	LaunchedEffect(playbackManager, navigationRepository, lifecycle) {
+		playbackManager.state.playState
+			.dropWhile { it != PlayState.PLAYING }
+			.first { it == PlayState.STOPPED }
+
+		lifecycle.withResumed {
+			if (navigationRepository.canGoBack) navigationRepository.goBack()
+			else navigationRepository.reset()
+		}
 	}
 
 	val playing by remember {
