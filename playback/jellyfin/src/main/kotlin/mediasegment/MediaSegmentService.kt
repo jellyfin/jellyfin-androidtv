@@ -75,7 +75,7 @@ class MediaSegmentService(
 				start = segment.startTicks.ticks,
 				end = segment.endTicks.ticks,
 				onActivate = { metadata ->
-					if (metadata !is BlockActivation.Natural) return@Block
+					if (metadata is BlockActivation.Seek) return@Block
 
 					coroutineScope.launch(Dispatchers.Main) {
 						manager.state.seek(segment.endTicks.ticks)
