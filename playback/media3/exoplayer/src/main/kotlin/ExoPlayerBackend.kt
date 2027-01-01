@@ -371,7 +371,8 @@ class ExoPlayerBackend(
 
 	private fun reportPlayState() {
 		val state = when (exoPlayer.playbackState) {
-			Player.STATE_IDLE, Player.STATE_ENDED -> PlayState.STOPPED
+			Player.STATE_IDLE -> PlayState.STOPPED
+			Player.STATE_ENDED -> PlayState.PAUSED
 			Player.STATE_BUFFERING -> if (exoPlayer.playWhenReady) PlayState.PLAYING else PlayState.PAUSED
 			else -> if (exoPlayer.isPlaying) PlayState.PLAYING else PlayState.PAUSED
 		}
