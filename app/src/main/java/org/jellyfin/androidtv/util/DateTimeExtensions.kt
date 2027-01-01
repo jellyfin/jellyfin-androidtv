@@ -1,6 +1,7 @@
 package org.jellyfin.androidtv.util
 
 import android.content.Context
+import android.text.format.DateFormat
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -14,6 +15,10 @@ fun Context.getDateFormatter(
 @JvmOverloads
 fun Context.getTimeFormatter(
 	style: FormatStyle = FormatStyle.SHORT
-): DateTimeFormatter = DateTimeFormatter
-	.ofLocalizedTime(style)
-	.withLocale(resources.configuration.locales[0])
+): DateTimeFormatter {
+	val locale = resources.configuration.locales[0]
+	if (style != FormatStyle.SHORT) return DateTimeFormatter.ofLocalizedTime(style).withLocale(locale)
+
+	val skeleton = if (DateFormat.is24HourFormat(this)) "Hm" else "hm"
+	return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
+}
