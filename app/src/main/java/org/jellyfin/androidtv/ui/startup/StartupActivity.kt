@@ -58,6 +58,7 @@ class StartupActivity : FragmentActivity() {
 		const val EXTRA_ITEM_ID = "ItemId"
 		const val EXTRA_ITEM_IS_USER_VIEW = "ItemIsUserView"
 		const val EXTRA_HIDE_SPLASH = "HideSplash"
+		const val URI_SCHEME = "jellyfin"
 	}
 
 	private val startupViewModel: StartupViewModel by viewModel()
@@ -136,6 +137,9 @@ class StartupActivity : FragmentActivity() {
 
 	private suspend fun openNextActivity() {
 		val itemId = when {
+			// jellyfin://items/<id> opens an item, any other jellyfin:// link opens the home screen
+			intent.action == Intent.ACTION_VIEW && intent.data?.scheme == URI_SCHEME ->
+				intent.data?.pathSegments?.firstOrNull()?.takeIf { intent.data?.host == "items" }
 			intent.action == Intent.ACTION_VIEW && intent.data != null -> intent.data.toString()
 			else -> intent.getStringExtra(EXTRA_ITEM_ID)
 		}?.toUUIDOrNull()
