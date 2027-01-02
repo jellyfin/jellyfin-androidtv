@@ -9,8 +9,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.playback.segment.MediaSegmentAction
 import org.jellyfin.androidtv.ui.playback.segment.MediaSegmentRepository
+import org.jellyfin.androidtv.ui.playback.subtitle.secondary.SecondarySubtitleController
 import org.jellyfin.androidtv.util.sdk.end
 import org.jellyfin.androidtv.util.sdk.start
 import org.jellyfin.sdk.api.client.ApiClient
@@ -170,6 +172,22 @@ fun PlaybackController.setSubtitleIndex(index: Int, force: Boolean = false) {
 			}
 		}
 	}
+}
+
+/**
+ * Tells the secondary subtitle controller which primary subtitle is shown, then picks the secondary in the saved language when
+ * this is a new item. Called after the primary subtitle is set up.
+ */
+fun PlaybackController.updateSecondarySubtitles() {
+	val controller = secondarySubtitleController ?: return
+	val userPreferences by fragment.inject<UserPreferences>()
+
+	val index = subtitleStreamIndex
+	val stream = currentMediaSource?.mediaStreams?.firstOrNull { it.type == MediaStreamType.SUBTITLE && it.index == index }
+	val mode = SecondarySubtitleController.primaryMode(stream, burningSubs, userPreferences[UserPreferences.assDirectPlay])
+
+	controller.onPrimaryChanged(if (stream == null) -1 else index, mode)
+	controller.applySavedLanguage()
 }
 
 fun PlaybackController.applyMediaSegments(
