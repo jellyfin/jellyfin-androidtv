@@ -196,6 +196,17 @@ fun SettingsPlaybackAdvancedScreen() {
 		}
 
 		item {
+			var playerVideoAlignment by rememberPreference(userPreferences, UserPreferences.playerVideoAlignment)
+
+			ListButton(
+				headingContent = { Text(stringResource(R.string.default_video_alignment)) },
+				captionContent = { Text(stringResource(playerVideoAlignment.nameRes)) },
+				onClick = { router.push(Routes.PLAYBACK_VIDEO_ALIGNMENT) },
+				modifier = Modifier.focusKey(Routes.PLAYBACK_VIDEO_ALIGNMENT)
+			)
+		}
+
+		item {
 			ListButton(
 				headingContent = { Text(stringResource(R.string.preference_hdr_overrides)) },
 				captionContent = { Text(stringResource(R.string.preference_hdr_overrides_summary)) },
