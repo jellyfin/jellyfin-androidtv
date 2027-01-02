@@ -209,6 +209,11 @@
     <string name="playback_info_container">Container: %1$s</string>
     <string name="playback_info_video_title">Video</string>
     <string name="playback_info_audio_title">Audio</string>
+    <string name="playback_info_source_track_title">%1$s (%2$s)</string>
+    <string name="playback_info_language">Language: %1$s</string>
+    <string name="playback_info_audio_default">Default</string>
+    <string name="playback_info_audio_external">External</string>
+    <string name="playback_info_audio_hearing_impaired">Hearing impaired</string>
     <string name="playback_info_codec">Codec: %1$s</string>
     <string name="playback_info_resolution">Resolution: %1$dx%2$d</string>
     <string name="playback_info_bitrate">Bitrate: %1$s</string>
@@ -219,6 +224,7 @@
     <string name="lbl_stretch">Stretch</string>
     <string name="lbl_fit">Normal</string>
     <string name="lbl_audio_track">Select audio track</string>
+    <string name="playback_track_number">Track %1$d</string>
     <string name="lbl_playback_speed">Playback speed</string>
     <string name="playback_speed_value">%1$.2fx</string>
     <string name="lbl_quality_profile">Quality profile</string>
