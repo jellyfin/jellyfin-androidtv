@@ -15,6 +15,7 @@ class MxExternalPlayerApi : ExternalPlayerApi {
 		val PACKAGE_NAMES = arrayOf(
 			"com.mxtech.videoplayer.ad",
 			"com.brouken.player",
+			"org.courville.nova",
 		)
 
 		private const val EXTRA_TITLE = "title"
