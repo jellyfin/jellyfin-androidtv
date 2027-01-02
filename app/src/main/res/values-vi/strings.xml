@@ -691,4 +691,9 @@
     <string name="bitstream_truehd">Bitstream Dolby TrueHD</string>
     <string name="playback_speed_value">%1$.2fx</string>
     <string name="more">Thêm</string>
+    <string name="segment_skip_commercial">Bỏ qua quảng cáo</string>
+    <string name="segment_skip_intro">Bỏ qua giới thiệu</string>
+    <string name="segment_skip_outro">Bỏ qua phần kết</string>
+    <string name="segment_skip_preview">Bỏ qua bản xem trước</string>
+    <string name="segment_skip_recap">Bỏ qua phần tóm tắt</string>
 </resources>
