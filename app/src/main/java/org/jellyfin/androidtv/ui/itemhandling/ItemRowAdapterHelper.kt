@@ -26,6 +26,7 @@ import org.jellyfin.sdk.api.client.extensions.userLibraryApi
 import org.jellyfin.sdk.api.client.extensions.userViewsApi
 import org.jellyfin.sdk.api.client.extensions.videosApi
 import org.jellyfin.sdk.model.api.ItemFilter
+import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.SeriesTimerInfoDto
 import org.jellyfin.sdk.model.api.request.GetAlbumArtistsRequest
@@ -648,7 +649,12 @@ fun setItemsSorting(
 	sortOption: SortOption,
 ) = request.copy(
 	sortBy = setOf(sortOption.value, ItemSortBy.SORT_NAME),
-	sortOrder = setOf(sortOption.order)
+	sortOrder = setOf(sortOption.order),
+	// Photos have no runtime, so they would be mixed in with videos when sorting by runtime
+	excludeItemTypes = when (sortOption.value) {
+		ItemSortBy.RUNTIME -> request.excludeItemTypes.orEmpty() + BaseItemKind.PHOTO
+		else -> request.excludeItemTypes?.minus(BaseItemKind.PHOTO)?.takeIf { it.isNotEmpty() }
+	},
 )
 
 fun setAlbumArtistsFilter(
