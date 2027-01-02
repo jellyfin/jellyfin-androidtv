@@ -1,6 +1,8 @@
 package org.jellyfin.playback.core.mediastream
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -34,6 +36,16 @@ internal class MediaStreamService(
 				entry.ensurePreloadTimedEvent()
 			}
 		}.launchIn(coroutineScope + Dispatchers.Main)
+
+		coroutineScope.launch(Dispatchers.Main) {
+			manager.queue.entry
+				.filterNotNull()
+				.collectLatest { entry ->
+					entry.activeAudioTrackIdFlow.collect {
+						manager.backend.updateItemTracks(entry)
+					}
+				}
+		}
 	}
 
 	private suspend fun QueueEntry.ensureMediaStream(): Boolean {

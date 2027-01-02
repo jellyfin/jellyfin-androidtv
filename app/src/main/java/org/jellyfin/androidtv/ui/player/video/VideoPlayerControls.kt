@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.unit.dp
 import org.jellyfin.androidtv.ui.player.base.PlayerSeekbar
+import org.jellyfin.androidtv.ui.player.video.control.AudioTrackButton
 import org.jellyfin.androidtv.ui.player.video.control.FastForwardButton
 import org.jellyfin.androidtv.ui.player.video.control.MoreOptionsButton
 import org.jellyfin.androidtv.ui.player.video.control.NextEntryButton
@@ -53,6 +54,7 @@ fun VideoPlayerControls(
 
 			Spacer(Modifier.weight(1f))
 
+			AudioTrackButton(playbackManager)
 			PlaybackSpeedButton(playbackManager)
 			PlaybackInfoButton(onClick = onPlaybackInfoClick)
 

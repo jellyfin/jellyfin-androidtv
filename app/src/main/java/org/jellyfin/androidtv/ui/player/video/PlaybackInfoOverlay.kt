@@ -18,8 +18,9 @@ import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.composable.rememberQueueEntry
 import org.jellyfin.playback.core.PlaybackManager
 import org.jellyfin.playback.core.mediastream.MediaConversionMethod
-import org.jellyfin.playback.core.mediastream.MediaStreamAudioTrack
 import org.jellyfin.playback.core.mediastream.MediaStreamVideoTrack
+import org.jellyfin.playback.core.mediastream.activeAudioTrack
+import org.jellyfin.playback.core.mediastream.activeAudioTrackFlow
 import org.jellyfin.playback.core.mediastream.mediaStreamFlow
 
 @Composable
@@ -32,7 +33,7 @@ fun PlaybackInfoOverlay(
 	val stream = mediaStream ?: return
 
 	val videoTrack = stream.tracks.filterIsInstance<MediaStreamVideoTrack>().firstOrNull()
-	val audioTrack = stream.tracks.filterIsInstance<MediaStreamAudioTrack>().firstOrNull()
+	val audioTrack = stream.queueEntry.run { activeAudioTrackFlow.collectAsState(activeAudioTrack) }.value
 
 	Column(
 		verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -54,7 +55,7 @@ fun PlaybackInfoOverlay(
 		// Video info
 		if (videoTrack != null) {
 			InfoText("")
-			InfoText(stringResource(R.string.playback_info_video_title))
+			InfoText(stringResource(R.string.playback_info_source_track_title, stringResource(R.string.playback_info_video_title), videoTrack.id))
 			InfoText(stringResource(R.string.playback_info_codec, videoTrack.codec.uppercase()))
 			if (videoTrack.width > 0 && videoTrack.height > 0) {
 				InfoText(stringResource(R.string.playback_info_resolution, videoTrack.width, videoTrack.height))
@@ -68,12 +69,24 @@ fun PlaybackInfoOverlay(
 		// Audio info
 		if (audioTrack != null) {
 			InfoText("")
-			InfoText(stringResource(R.string.playback_info_audio_title))
-			InfoText(stringResource(R.string.playback_info_codec, audioTrack.codec.uppercase()))
+			InfoText(stringResource(R.string.playback_info_source_track_title, stringResource(R.string.playback_info_audio_title), audioTrack.id))
+			audioTrack.title?.takeUnless(String::isBlank)?.let { InfoText(it) }
+			audioTrack.language?.takeUnless(String::isBlank)?.let { language ->
+				InfoText(stringResource(R.string.playback_info_language, language))
+			}
+			if (audioTrack.codec.isNotBlank()) {
+				InfoText(stringResource(R.string.playback_info_codec, audioTrack.codec.uppercase()))
+			}
 			InfoText(stringResource(R.string.playback_info_channels, audioTrack.channels))
 			if (audioTrack.bitrate > 0) {
 				InfoText(stringResource(R.string.playback_info_bitrate, formatBitrate(audioTrack.bitrate)))
 			}
+			val flags = buildList {
+				if (audioTrack.isDefault) add(stringResource(R.string.playback_info_audio_default))
+				if (audioTrack.isExternal) add(stringResource(R.string.playback_info_audio_external))
+				if (audioTrack.isHearingImpaired) add(stringResource(R.string.playback_info_audio_hearing_impaired))
+			}
+			if (flags.isNotEmpty()) InfoText(flags.joinToString(" · "))
 		}
 
 		// Transcoding note

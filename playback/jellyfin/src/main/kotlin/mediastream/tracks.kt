@@ -27,13 +27,20 @@ fun MediaStream.getMediaStreamTrack() = when (type) {
 }
 
 private fun getAudioTrack(stream: MediaStream) = MediaStreamAudioTrack(
-	codec = requireNotNull(stream.codec),
+	id = stream.index.toString(),
+	codec = stream.codec.orEmpty(),
+	language = stream.language,
+	title = stream.displayTitle ?: stream.title,
+	isExternal = stream.isExternal,
+	isDefault = stream.isDefault,
+	isHearingImpaired = stream.isHearingImpaired,
 	bitrate = stream.bitRate ?: 0,
 	channels = stream.channels ?: 1,
 	sampleRate = stream.sampleRate ?: 0,
 )
 
 private fun getVideoTrack(stream: MediaStream) = MediaStreamVideoTrack(
+	id = stream.index.toString(),
 	codec = requireNotNull(stream.codec),
 	bitrate = stream.bitRate ?: 0,
 	width = stream.width ?: 0,

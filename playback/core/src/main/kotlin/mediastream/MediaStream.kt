@@ -42,17 +42,25 @@ data class MediaStreamContainer(
 )
 
 sealed interface MediaStreamTrack {
+	val id: String
 	val codec: String
 }
 
 data class MediaStreamAudioTrack(
+	override val id: String,
 	override val codec: String,
+	val language: String?,
+	val title: String?,
+	val isExternal: Boolean,
+	val isDefault: Boolean,
+	val isHearingImpaired: Boolean,
 	val bitrate: Int,
 	val channels: Int,
 	val sampleRate: Int,
 ) : MediaStreamTrack
 
 data class MediaStreamVideoTrack(
+	override val id: String,
 	override val codec: String,
 	val bitrate: Int,
 	val width: Int,

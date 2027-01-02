@@ -3,8 +3,10 @@ package org.jellyfin.playback.jellyfin.mediastream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jellyfin.playback.core.mediastream.MediaConversionMethod
+import org.jellyfin.playback.core.mediastream.MediaStreamAudioTrack
 import org.jellyfin.playback.core.mediastream.MediaStreamResolver
 import org.jellyfin.playback.core.mediastream.PlayableMediaStream
+import org.jellyfin.playback.core.mediastream.activeAudioTrack
 import org.jellyfin.playback.core.mediastream.mediaStream
 import org.jellyfin.playback.core.queue.QueueEntry
 import org.jellyfin.playback.jellyfin.queue.baseItem
@@ -83,6 +85,8 @@ class JellyfinMediaStreamResolver(
 		}
 
 		queueEntry.mediaSource = mediaInfo.mediaSource
+		val audioTracks = stream.tracks.filterIsInstance<MediaStreamAudioTrack>()
+		queueEntry.activeAudioTrack = audioTracks.firstOrNull { it.id == mediaInfo.mediaSource.defaultAudioStreamIndex.toString() } ?: audioTracks.firstOrNull()
 		queueEntry.mediaStream = stream
 	}
 
