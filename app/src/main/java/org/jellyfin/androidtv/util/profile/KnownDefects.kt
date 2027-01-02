@@ -19,7 +19,15 @@ private val modelsWithUnreportedDoviProfile7Support = listOf(
 	"SHIELD Android TV", // NVIDIA Shield TV Pro 2019 (mdarcy)
 )
 
+/**
+ * List of devices (Build.DEVICE) where every hardware bitmap allocation fails (gralloc error -5).
+ */
+private val devicesWithHardwareBitmapBug = listOf(
+	"t950s_be311", // HY300 projectors (txhd2), Build.MODEL is the generic "SMART TV"
+)
+
 object KnownDefects {
 	val hevcDoviHdr10PlusBug = Build.MODEL in modelsWithDoViHdr10PlusBug
+	val hardwareBitmapBug = Build.DEVICE in devicesWithHardwareBitmapBug
 	val unreportedDoviProfile7Support = Build.MODEL in modelsWithUnreportedDoviProfile7Support
 }
