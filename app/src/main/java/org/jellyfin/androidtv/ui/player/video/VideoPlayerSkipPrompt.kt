@@ -34,7 +34,6 @@ import kotlin.time.Duration.Companion.milliseconds
 internal fun VideoPlayerSkipPrompt(
 	playbackManager: PlaybackManager,
 	overlayVisibility: PlayerOverlayVisibilityState,
-	onRestoreFocus: () -> Unit,
 	modifier: Modifier = Modifier,
 ) {
 	val entry by rememberQueueEntry(playbackManager)
@@ -69,7 +68,6 @@ internal fun VideoPlayerSkipPrompt(
 				.focusRequester(focusRequester)
 				.onVisibilityChanged { isVisible ->
 					if (isVisible) focusRequester.requestFocus()
-					else if (!overlayVisibility.visible) onRestoreFocus()
 				},
 		)
 	}
