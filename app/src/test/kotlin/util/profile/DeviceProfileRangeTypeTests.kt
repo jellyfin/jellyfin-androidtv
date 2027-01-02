@@ -12,6 +12,8 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import org.jellyfin.androidtv.constant.Codec
+import org.jellyfin.androidtv.preference.constant.BitstreamAudioFormat
+import org.jellyfin.androidtv.preference.constant.BitstreamAudioMode
 import org.jellyfin.sdk.model.api.CodecProfile
 import org.jellyfin.sdk.model.api.CodecType
 import org.jellyfin.sdk.model.api.DeviceProfile
@@ -34,6 +36,8 @@ class DeviceProfileRangeTypeTests : FunSpec({
 		hevcDolbyVision: Boolean,
 		forceEnabledHdr: Set<VideoRangeType> = emptySet(),
 		forceDisabledHdr: Set<VideoRangeType> = emptySet(),
+		dtsMode: BitstreamAudioMode = BitstreamAudioMode.DISABLE,
+		dtsChannelCounts: List<Int> = emptyList(),
 	): DeviceProfile {
 		val mediaTest = mockk<MediaCodecCapabilitiesTest>(relaxed = true) {
 			every { supportsHevc() } returns true
@@ -48,10 +52,16 @@ class DeviceProfileRangeTypeTests : FunSpec({
 		return createDeviceProfile(
 			mediaTest = mediaTest,
 			maxBitrate = 100_000_000,
-			isAC3PrefEnabled = true,
-			isEAC3PrefEnabled = true,
-			isDTSPrefEnabled = false,
-			isTrueHDPrefEnabled = false,
+			bitstreamAudioModes = mapOf(
+				BitstreamAudioFormat.AC3 to BitstreamAudioMode.ENABLE,
+				BitstreamAudioFormat.EAC3 to BitstreamAudioMode.ENABLE,
+				BitstreamAudioFormat.DTS to dtsMode,
+				BitstreamAudioFormat.TRUEHD to BitstreamAudioMode.DISABLE,
+			),
+			getPassthroughChannelCounts = { format ->
+				check(format == BitstreamAudioFormat.DTS)
+				dtsChannelCounts
+			},
 			downMixAudio = false,
 			assDirectPlay = false,
 			pgsDirectPlay = false,
@@ -73,6 +83,25 @@ class DeviceProfileRangeTypeTests : FunSpec({
 		val condition = conditions.single { it.property == ProfileConditionValue.VIDEO_RANGE_TYPE }
 		condition.condition shouldBe ProfileConditionType.EQUALS_ANY
 		return condition.value!!.split('|')
+	}
+
+	test("DTS passthrough declares the detected channel counts for audio and video") {
+		val dtsCodecs = "${Codec.Audio.DTS},${Codec.Audio.DCA}"
+		val profile = createProfile(
+			hevcDolbyVision = false,
+			dtsMode = BitstreamAudioMode.AUTO,
+			dtsChannelCounts = listOf(2, 6),
+		)
+		val dtsProfiles = profile.codecProfiles.filter { it.codec == dtsCodecs }
+
+		dtsProfiles.map { it.type } shouldBe listOf(CodecType.AUDIO, CodecType.VIDEO_AUDIO)
+		for (dtsProfile in dtsProfiles) {
+			val channelConditions = dtsProfile.conditions.filter { it.property == ProfileConditionValue.AUDIO_CHANNELS }
+			channelConditions.associate { it.condition to it.value } shouldBe mapOf(
+				ProfileConditionType.EQUALS_ANY to "2|6",
+				ProfileConditionType.LESS_THAN_EQUAL to "6",
+			)
+		}
 	}
 
 	test("HEVC profile declares supported range types including Dolby Vision") {
