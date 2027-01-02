@@ -52,13 +52,8 @@ fun PlaybackController.disableDefaultSubtitles() {
 	}
 }
 
-@OptIn(UnstableApi::class)
-@JvmOverloads
-fun PlaybackController.setSubtitleIndex(index: Int, force: Boolean = false) {
-	Timber.i("Switching subtitles from index ${mCurrentOptions.subtitleStreamIndex} to $index")
-
-	// Already using this subtitle index
-	if (mCurrentOptions.subtitleStreamIndex == index && !force) return
+fun PlaybackController.selectSubtitleIndex(index: Int) {
+	if (!hasFragment()) return
 
 	// Save subtitle language preference for restoration after NextUp screen
 	val videoQueueManager by fragment.inject<VideoQueueManager>()
@@ -69,6 +64,17 @@ fun PlaybackController.setSubtitleIndex(index: Int, force: Boolean = false) {
 		val stream = currentMediaSource.mediaStreams?.firstOrNull { it.type == MediaStreamType.SUBTITLE && it.index == index }
 		videoQueueManager.setLastPlayedSubtitleLanguageIsoCode(stream?.language)
 	}
+
+	setSubtitleIndex(index)
+}
+
+@OptIn(UnstableApi::class)
+@JvmOverloads
+fun PlaybackController.setSubtitleIndex(index: Int, force: Boolean = false) {
+	Timber.i("Switching subtitles from index ${mCurrentOptions.subtitleStreamIndex} to $index")
+
+	// Already using this subtitle index
+	if (mCurrentOptions.subtitleStreamIndex == index && !force) return
 
 	// Disable subtitles
 	if (index == -1) {
