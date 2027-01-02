@@ -651,11 +651,12 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                 // User explicitly disabled subtitles
                 mCurrentOptions.setSubtitleStreamIndex(null);
             } else if (response.getMediaSource().getMediaStreams() != null) {
-                // Within the saved language, prefer the requested stream, then the server default.
+                // Match both language and forced flag, preferring the requested stream, then the server default.
                 Integer requestedIndex = mCurrentOptions.getSubtitleStreamIndex();
                 Integer matchingIndex = null;
                 for (MediaStream stream : response.getMediaSource().getMediaStreams()) {
-                    if (stream.getType() == MediaStreamType.SUBTITLE && lastSubtitleLanguage.equals(stream.getLanguage())) {
+                    if (stream.getType() == MediaStreamType.SUBTITLE && lastSubtitleLanguage.equals(stream.getLanguage())
+                            && stream.isForced() == videoQueueManager.getValue().isLastPlayedSubtitleForced()) {
                         if (matchingIndex == null || (defaultSubtitleIndex != null && defaultSubtitleIndex == stream.getIndex())) {
                             matchingIndex = stream.getIndex();
                         }
@@ -665,7 +666,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                         }
                     }
                 }
-                mCurrentOptions.setSubtitleStreamIndex(matchingIndex);
+                mCurrentOptions.setSubtitleStreamIndex(matchingIndex != null ? matchingIndex : defaultSubtitleIndex);
             }
         } else {
             // No saved preference, use server default

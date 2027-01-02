@@ -8,8 +8,16 @@ class VideoQueueManager {
 	private var _lastPlayedAudioLanguageIsoCode: String? = null
 	private var _lastPlayedSubtitleLanguageIsoCode: String? = null
 
+	private var _lastPlayedSubtitleForced = false
+
+	fun isLastPlayedSubtitleForced() = _lastPlayedSubtitleForced
+
 	fun setCurrentVideoQueue(items: List<BaseItemDto>?) {
 		if (items.isNullOrEmpty()) return clearVideoQueue()
+
+		// A newly launched queue starts without a subtitle preference
+		_lastPlayedSubtitleLanguageIsoCode = null
+		_lastPlayedSubtitleForced = false
 
 		_currentVideoQueue = items.toMutableList()
 		_currentMediaPosition = 0
@@ -37,7 +45,8 @@ class VideoQueueManager {
 		return _lastPlayedSubtitleLanguageIsoCode
 	}
 
-	fun setLastPlayedSubtitleLanguageIsoCode(isoCode: String?) {
+	fun setLastPlayedSubtitleLanguageIsoCode(isoCode: String?, forced: Boolean = false) {
+		_lastPlayedSubtitleForced = forced
 		_lastPlayedSubtitleLanguageIsoCode = isoCode
 	}
 
@@ -46,5 +55,6 @@ class VideoQueueManager {
 		_currentMediaPosition = -1
 		_lastPlayedAudioLanguageIsoCode = null
 		_lastPlayedSubtitleLanguageIsoCode = null
+		_lastPlayedSubtitleForced = false
 	}
 }
