@@ -711,4 +711,11 @@
     <string name="tv_provider_enabled">Integrace s úvodní obrazovkou Android TV</string>
     <string name="tv_provider_enabled_description">Zobrazit kanály a doporučení Jellyfin na úvodní obrazovce Android TV</string>
     <string name="lbl_3d">3D</string>
+    <string name="more">Více</string>
+    <string name="segment_skip_commercial">Přeskočit reklamu</string>
+    <string name="segment_skip_intro">Přeskočit úvod</string>
+    <string name="segment_skip_outro">Přeskočit závěr</string>
+    <string name="segment_skip_preview">Přeskočit náhled</string>
+    <string name="segment_skip_recap">Přeskočit rekapitulaci</string>
+    <string name="playback_speed_value">%1$.2fx</string>
 </resources>
