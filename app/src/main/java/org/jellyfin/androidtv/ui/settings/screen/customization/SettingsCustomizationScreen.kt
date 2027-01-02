@@ -8,8 +8,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.work.OneTimeWorkRequestBuilder
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.work.WorkManager
+import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.integration.LeanbackChannelWorker
 import org.jellyfin.androidtv.preference.UserPreferences
@@ -105,8 +107,13 @@ fun SettingsCustomizationScreen() {
 				captionContent = { Text(stringResource(R.string.tv_provider_enabled_description)) },
 				trailingContent = { Checkbox(checked = tvProviderEnabled) },
 				onClick = {
-					tvProviderEnabled = !tvProviderEnabled
-					workManager.enqueue(OneTimeWorkRequestBuilder<LeanbackChannelWorker>().build())
+					val enabled = !tvProviderEnabled
+					// Persist synchronously so LeanbackChannelWorker does not read a stale value before LaunchedEffect runs
+					userPreferences[UserPreferences.tvProviderEnabled] = enabled
+					tvProviderEnabled = enabled
+					ProcessLifecycleOwner.get().lifecycleScope.launch {
+						LeanbackChannelWorker.sync(workManager, enabled)
+					}
 				},
 				modifier = Modifier.focusKey("leanback_channels_enabled")
 			)

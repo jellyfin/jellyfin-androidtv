@@ -33,6 +33,7 @@ import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.data.eventhandling.SocketHandler
 import org.jellyfin.androidtv.databinding.ActivityStartupBinding
 import org.jellyfin.androidtv.integration.LeanbackChannelWorker
+import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.background.AppBackground
 import org.jellyfin.androidtv.ui.browsing.MainActivity
 import org.jellyfin.androidtv.ui.itemhandling.ItemLauncherHelper
@@ -67,6 +68,7 @@ class StartupActivity : FragmentActivity() {
 	private val userRepository: UserRepository by inject()
 	private val navigationRepository: NavigationRepository by inject()
 	private val workManager: WorkManager by inject()
+	private val userPreferences: UserPreferences by inject()
 	private val socketListener: SocketHandler by inject()
 
 	private lateinit var binding: ActivityStartupBinding
@@ -144,13 +146,18 @@ class StartupActivity : FragmentActivity() {
 		Timber.i("Determining next activity (action=${intent.action}, itemId=$itemId, itemIsUserView=$itemIsUserView)")
 
 		// Update background worker
+		val appContext = applicationContext
 		with(ProcessLifecycleOwner.get().lifecycleScope) {
 			launch {
-				// Cancel all current workers
-				workManager.cancelAllWork().await()
+				if (LeanbackChannelWorker.isAvailable(appContext) && userPreferences[UserPreferences.tvProviderEnabled]) {
+					// Cancel all current workers
+					workManager.cancelAllWork().await()
 
-				// Recreate periodic workers
-				LeanbackChannelWorker.enqueue(workManager)
+					// Recreate periodic workers
+					LeanbackChannelWorker.enqueue(workManager)
+				} else {
+					LeanbackChannelWorker.cancelPeriodic(workManager)
+				}
 			}
 
 			// Update WebSockets

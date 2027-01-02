@@ -20,12 +20,17 @@ import androidx.tvprovider.media.tv.WatchNextProgram
 import androidx.work.BackoffPolicy
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.await
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.data.repository.ItemRepository
@@ -73,7 +78,9 @@ class LeanbackChannelWorker(
 ) : CoroutineWorker(context, workerParams), KoinComponent {
 	companion object {
 		private const val PERIODIC_UPDATE_REQUEST_NAME = "LeanbackChannelPeriodicUpdateRequest"
+		private const val ONE_TIME_UPDATE_REQUEST_NAME = "LeanbackChannelOneTimeUpdateRequest"
 		private const val CHANNEL_STORE_NAME = "leanback_channels"
+		private val syncMutex = Mutex()
 
 		/**
 		 * Check if the app can use Android TV home screen channels on this device.
@@ -91,22 +98,55 @@ class LeanbackChannelWorker(
 					.build()
 			).await()
 		}
+
+		fun enqueueOneTime(workManager: WorkManager) {
+			workManager.enqueueUniqueWork(
+				ONE_TIME_UPDATE_REQUEST_NAME,
+				ExistingWorkPolicy.REPLACE,
+				OneTimeWorkRequestBuilder<LeanbackChannelWorker>().build()
+			)
+		}
+
+		suspend fun cancelPeriodic(workManager: WorkManager) {
+			workManager.cancelUniqueWork(PERIODIC_UPDATE_REQUEST_NAME).await()
+		}
+
+		suspend fun sync(workManager: WorkManager, enabled: Boolean) = syncMutex.withLock {
+			if (enabled) {
+				workManager.cancelUniqueWork(ONE_TIME_UPDATE_REQUEST_NAME).await()
+				enqueue(workManager)
+			} else {
+				cancelPeriodic(workManager)
+				enqueueOneTime(workManager)
+			}
+		}
 	}
 
 	private val api by inject<ApiClient>()
 	private val userPreferences by inject<UserPreferences>()
 	private val userViewsRepository by inject<UserViewsRepository>()
 	private val imageHelper by inject<ImageHelper>()
+	private val workManager by inject<WorkManager>()
 
 	/**
 	 * Update all channels for the currently authenticated user.
 	 */
 	override suspend fun doWork(): Result = when {
 		// Succeed immediatly when not available
-		!isAvailable(context) -> Result.success()
+		!isAvailable(context) -> {
+			withContext(NonCancellable) { cancelPeriodic(workManager) }
+			Result.success()
+		}
 		// Clear all integration data when disabled
 		!userPreferences[UserPreferences.tvProviderEnabled] -> {
-			clearChannels()
+			try {
+				clearChannels()
+			} finally {
+				// Re-check in case home-screen integration was re-enabled while clearing channels
+				if (!userPreferences[UserPreferences.tvProviderEnabled]) {
+					withContext(NonCancellable) { cancelPeriodic(workManager) }
+				}
+			}
 			Result.success()
 		}
 		// Retry later if no authenticated user is found
@@ -203,14 +243,13 @@ class LeanbackChannelWorker(
 	 * Remove all channels and programs managed by the Android TV home screen integration.
 	 */
 	private fun clearChannels() {
-		context.contentResolver.delete(TvContractCompat.PreviewPrograms.CONTENT_URI, null, null)
-		context.contentResolver.delete(WatchNextPrograms.CONTENT_URI, null, null)
-
 		val store = context.getSharedPreferences(CHANNEL_STORE_NAME, Context.MODE_PRIVATE)
-		store.all.values
-			.filterIsInstance<String>()
-			.map(Uri::parse)
-			.forEach { uri -> context.contentResolver.delete(uri, null, null) }
+		val uris = listOf(TvContractCompat.PreviewPrograms.CONTENT_URI, WatchNextPrograms.CONTENT_URI) +
+			store.all.values.filterIsInstance<String>().map(Uri::parse)
+		uris.forEach { uri ->
+			runCatching { context.contentResolver.delete(uri, null, null) }
+				.onFailure { Timber.w(it, "Unable to clear %s", uri) }
+		}
 		store.edit { clear() }
 	}
 
