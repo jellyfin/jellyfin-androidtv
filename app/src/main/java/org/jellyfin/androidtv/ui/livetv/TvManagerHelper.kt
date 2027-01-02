@@ -4,6 +4,8 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.preference.LiveTvPreferences
@@ -17,6 +19,7 @@ import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.api.SortOrder
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import org.koin.android.ext.android.inject
+import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
@@ -56,6 +59,8 @@ fun loadLiveTvChannels(fragment: Fragment, callback: (channels: Collection<BaseI
 	}
 }
 
+private const val PROGRAMS_CHANNEL_CHUNK_SIZE = 50
+
 fun getPrograms(
 	fragment: Fragment,
 	channelIds: Array<UUID>,
@@ -66,23 +71,35 @@ fun getPrograms(
 	val api by fragment.inject<ApiClient>()
 
 	fragment.viewLifecycleOwner.lifecycleScope.launch {
-		runCatching {
-			withContext(Dispatchers.IO) {
-				api.liveTvApi.getLiveTvPrograms(
-					channelIds = channelIds.toList(),
-					enableImages = false,
-					sortBy = setOf(ItemSortBy.START_DATE),
-					maxStartDate = endTime,
-					minEndDate = startTime,
-				).content.items
-			}
-		}.fold(
-			onSuccess = { programs -> callback(programs) },
-			onFailure = { error ->
+		// Channel ids are sent as query parameters, so a single request for hundreds of channels
+		// can exceed the maximum URL length accepted by the server or a reverse proxy.
+		val results = withContext(Dispatchers.IO) {
+			channelIds.toList().chunked(PROGRAMS_CHANNEL_CHUNK_SIZE).map { chunk ->
+				async {
+					runCatching {
+						api.liveTvApi.getLiveTvPrograms(
+							channelIds = chunk,
+							enableImages = false,
+							sortBy = setOf(ItemSortBy.START_DATE),
+							maxStartDate = endTime,
+							minEndDate = startTime,
+						).content.items
+					}
+				}
+			}.awaitAll()
+		}
+
+		results.forEach { result ->
+			result.exceptionOrNull()?.let { error ->
 				if (error is CancellationException) throw error
-				callback(null)
-			},
-		)
+				Timber.w(error, "Failed to load guide programs")
+			}
+		}
+
+		// Partial results are still useful, only report a failure when nothing could be loaded
+		val loaded = results.mapNotNull { it.getOrNull() }
+		if (loaded.isEmpty() && results.isNotEmpty()) callback(null)
+		else callback(loaded.flatten())
 	}
 }
 
