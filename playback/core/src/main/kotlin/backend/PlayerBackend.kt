@@ -30,6 +30,7 @@ interface PlayerBackend {
 
 	fun prepareItem(item: QueueEntry)
 	fun playItem(item: QueueEntry)
+	fun updateItemTracks(item: QueueEntry)
 
 	fun play()
 	fun pause()

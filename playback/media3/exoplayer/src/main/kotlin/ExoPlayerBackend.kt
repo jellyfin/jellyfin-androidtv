@@ -39,6 +39,7 @@ import io.github.peerless2012.ass.media.widget.AssSubtitleView
 import org.jellyfin.playback.core.backend.BasePlayerBackend
 import org.jellyfin.playback.core.mediastream.MediaStream
 import org.jellyfin.playback.core.mediastream.PlayableMediaStream
+import org.jellyfin.playback.core.mediastream.activeAudioTrackId
 import org.jellyfin.playback.core.mediastream.mediaStream
 import org.jellyfin.playback.core.mediastream.mediatype.MediaType
 import org.jellyfin.playback.core.mediastream.mediatype.mediaType
@@ -51,6 +52,7 @@ import org.jellyfin.playback.core.support.PlaySupportReport
 import org.jellyfin.playback.core.timedevent.TimedEvent
 import org.jellyfin.playback.core.ui.PlayerSubtitleView
 import org.jellyfin.playback.core.ui.PlayerSurfaceView
+import org.jellyfin.playback.media3.exoplayer.mapping.findAudioTrackOverride
 import org.jellyfin.playback.media3.exoplayer.support.getPlaySupportReport
 import org.jellyfin.playback.media3.exoplayer.support.toFormats
 import timber.log.Timber
@@ -121,8 +123,10 @@ class ExoPlayerBackend(
 			.setBufferDurationsMs(
 				exoPlayerOptions.minBufferDuration?.inWholeMilliseconds?.toInt() ?: DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
 				exoPlayerOptions.maxBufferDuration?.inWholeMilliseconds?.toInt() ?: DefaultLoadControl.DEFAULT_MAX_BUFFER_MS,
-				exoPlayerOptions.bufferForPlaybackDuration?.inWholeMilliseconds?.toInt() ?: DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
-				exoPlayerOptions.bufferForPlaybackAfterRebufferDuration?.inWholeMilliseconds?.toInt() ?: DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
+				exoPlayerOptions.bufferForPlaybackDuration?.inWholeMilliseconds?.toInt()
+					?: DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
+				exoPlayerOptions.bufferForPlaybackAfterRebufferDuration?.inWholeMilliseconds?.toInt()
+					?: DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
 			)
 			.build()
 
@@ -156,6 +160,12 @@ class ExoPlayerBackend(
 	}
 
 	inner class PlayerListener : Player.Listener {
+		override fun onEvents(player: Player, events: Player.Events) {
+			if (events.containsAny(Player.EVENT_TRACKS_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+				updateItemTracks(currentStream?.queueEntry ?: return)
+			}
+		}
+
 		override fun onIsPlayingChanged(isPlaying: Boolean) {
 			reportPlayState()
 		}
@@ -296,6 +306,9 @@ class ExoPlayerBackend(
 			else -> exoPlayer.seekTo(preparedItemIndex, 0)
 		}
 
+		// Select requested tracks
+		updateItemTracks(item)
+
 		// Update audio attributes
 		val contentType = when (item.mediaType) {
 			MediaType.Video -> C.AUDIO_CONTENT_TYPE_MOVIE
@@ -322,6 +335,17 @@ class ExoPlayerBackend(
 		// Enjoy!
 		Timber.i("Playing ${item.mediaStream?.url}")
 		exoPlayer.play()
+	}
+
+	override fun updateItemTracks(item: QueueEntry) {
+		val stream = currentStream ?: return
+
+		exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon().apply {
+			// Set audio track
+			item.activeAudioTrackId
+				?.let { findAudioTrackOverride(stream, exoPlayer.currentTracks, it) }
+				?.let(::addOverride)
+		}.build()
 	}
 
 	override fun play() {

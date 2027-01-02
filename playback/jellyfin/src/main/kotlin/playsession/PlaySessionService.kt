@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import org.jellyfin.playback.core.backend.PlayerBackendEvent
 import org.jellyfin.playback.core.mediastream.MediaConversionMethod
 import org.jellyfin.playback.core.mediastream.PlayableMediaStream
+import org.jellyfin.playback.core.mediastream.activeAudioTrackId
 import org.jellyfin.playback.core.mediastream.mediaStream
 import org.jellyfin.playback.core.model.PlayState
 import org.jellyfin.playback.core.model.RepeatMode
@@ -123,6 +124,7 @@ class PlaySessionService(
 					mediaSourceId = stream.queueEntry.mediaSource?.id,
 					playSessionId = stream.identifier,
 					playlistItemId = item.playlistItemId,
+					audioStreamIndex = stream.queueEntry.activeAudioTrackId?.toIntOrNull(),
 					canSeek = true,
 					isMuted = state.volume.muted,
 					volumeLevel = (state.volume.volume * 100).roundToInt(),
@@ -153,6 +155,7 @@ class PlaySessionService(
 					mediaSourceId = stream.queueEntry.mediaSource?.id,
 					playSessionId = stream.identifier,
 					playlistItemId = item.playlistItemId,
+					audioStreamIndex = stream.queueEntry.activeAudioTrackId?.toIntOrNull(),
 					canSeek = true,
 					isMuted = state.volume.muted,
 					volumeLevel = (state.volume.volume * 100).roundToInt(),

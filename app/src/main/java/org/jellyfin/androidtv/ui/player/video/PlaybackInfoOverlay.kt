@@ -18,8 +18,9 @@ import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.composable.rememberQueueEntry
 import org.jellyfin.playback.core.PlaybackManager
 import org.jellyfin.playback.core.mediastream.MediaConversionMethod
-import org.jellyfin.playback.core.mediastream.MediaStreamAudioTrack
 import org.jellyfin.playback.core.mediastream.MediaStreamVideoTrack
+import org.jellyfin.playback.core.mediastream.activeAudioTrack
+import org.jellyfin.playback.core.mediastream.activeAudioTrackFlow
 import org.jellyfin.playback.core.mediastream.mediaStreamFlow
 
 @Composable
@@ -32,7 +33,7 @@ fun PlaybackInfoOverlay(
 	val stream = mediaStream ?: return
 
 	val videoTrack = stream.tracks.filterIsInstance<MediaStreamVideoTrack>().firstOrNull()
-	val audioTrack = stream.tracks.filterIsInstance<MediaStreamAudioTrack>().firstOrNull()
+	val audioTrack = stream.queueEntry.run { activeAudioTrackFlow.collectAsState(activeAudioTrack) }.value
 
 	Column(
 		verticalArrangement = Arrangement.spacedBy(4.dp),
