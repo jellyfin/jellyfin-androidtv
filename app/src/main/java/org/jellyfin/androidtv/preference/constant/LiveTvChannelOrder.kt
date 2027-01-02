@@ -9,7 +9,8 @@ enum class LiveTvChannelOrder(
 	val stringValue: String,
 ) : PreferenceEnum {
 	LAST_PLAYED(R.string.lbl_guide_option_played, ItemSortBy.DATE_PLAYED.serialName),
-	CHANNEL_NUMBER(R.string.lbl_guide_option_number, ItemSortBy.SORT_NAME.serialName);
+	CHANNEL_NUMBER(R.string.lbl_guide_option_number, ItemSortBy.SORT_NAME.serialName),
+	NAME(R.string.lbl_guide_option_name, ItemSortBy.NAME.serialName);
 
 	companion object {
 		fun fromString(value: String) = entries

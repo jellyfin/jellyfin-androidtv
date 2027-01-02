@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.preference.LiveTvPreferences
+import org.jellyfin.androidtv.preference.constant.LiveTvChannelOrder
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.liveTvApi
 import org.jellyfin.sdk.model.api.BaseItemDto
@@ -29,22 +30,70 @@ fun BaseItemDto.copyWithLastPlayedDate(
 	)
 )
 
+private val channelNumberChunks = Regex("\\d+|\\D+")
+
+/**
+ * Compare channel numbers in natural order (e.g. "2" < "10", "1.2" < "1.10").
+ * Channels without a number are sorted last.
+ */
+internal fun compareChannelNumbers(a: String?, b: String?): Int {
+	val first = a?.trim().orEmpty()
+	val second = b?.trim().orEmpty()
+	if (first.isEmpty() || second.isEmpty()) return first.isEmpty().compareTo(second.isEmpty())
+
+	val firstChunks = channelNumberChunks.findAll(first).map { it.value }.toList()
+	val secondChunks = channelNumberChunks.findAll(second).map { it.value }.toList()
+	for (i in 0 until minOf(firstChunks.size, secondChunks.size)) {
+		val x = firstChunks[i]
+		val y = secondChunks[i]
+		val result = if (x[0].isDigit() && y[0].isDigit()) {
+			val xDigits = x.trimStart('0')
+			val yDigits = y.trimStart('0')
+			// Compare by length first so very long numbers do not overflow
+			xDigits.length.compareTo(yDigits.length).takeIf { it != 0 } ?: xDigits.compareTo(yDigits)
+		} else {
+			x.compareTo(y, ignoreCase = true)
+		}
+		if (result != 0) return result
+	}
+	return firstChunks.size.compareTo(secondChunks.size)
+}
+
+internal fun Collection<BaseItemDto>.sortedByChannelOrder(
+	order: LiveTvChannelOrder,
+	favsAtTop: Boolean,
+): List<BaseItemDto> {
+	val byName = compareBy<BaseItemDto, String>(String.CASE_INSENSITIVE_ORDER) { it.name.orEmpty() }
+	val comparator = when (order) {
+		LiveTvChannelOrder.CHANNEL_NUMBER -> Comparator<BaseItemDto> { a, b -> compareChannelNumbers(a.number, b.number) }
+			.then(byName)
+		else -> byName
+	}
+
+	return if (favsAtTop) sortedWith(compareByDescending<BaseItemDto> { it.userData?.isFavorite == true }.then(comparator))
+	else sortedWith(comparator)
+}
+
 fun loadLiveTvChannels(fragment: Fragment, callback: (channels: Collection<BaseItemDto>?) -> Unit) {
 	val liveTvPreferences by fragment.inject<LiveTvPreferences>()
 	val api by fragment.inject<ApiClient>()
 
 	fragment.viewLifecycleOwner.lifecycleScope.launch {
-		val sortDatePlayed =
-			liveTvPreferences[LiveTvPreferences.channelOrder] == ItemSortBy.DATE_PLAYED.serialName
+		val channelOrder = LiveTvChannelOrder.fromString(liveTvPreferences[LiveTvPreferences.channelOrder])
+		val favsAtTop = liveTvPreferences[LiveTvPreferences.favsAtTop]
+		val sortDatePlayed = channelOrder == LiveTvChannelOrder.LAST_PLAYED
 
 		runCatching {
 			withContext(Dispatchers.IO) {
-				api.liveTvApi.getLiveTvChannels(
+				val channels = api.liveTvApi.getLiveTvChannels(
 					addCurrentProgram = true,
-					enableFavoriteSorting = liveTvPreferences[LiveTvPreferences.favsAtTop],
+					enableFavoriteSorting = favsAtTop,
 					sortBy = if (sortDatePlayed) setOf(ItemSortBy.DATE_PLAYED) else setOf(ItemSortBy.SORT_NAME),
 					sortOrder = if (sortDatePlayed) SortOrder.DESCENDING else SortOrder.ASCENDING,
 				).content.items
+
+				// Number and name orders are applied here because the server sort name is only an approximation
+				if (sortDatePlayed) channels else channels.sortedByChannelOrder(channelOrder, favsAtTop)
 			}
 		}.fold(
 			onSuccess = { channels -> callback(channels) },
