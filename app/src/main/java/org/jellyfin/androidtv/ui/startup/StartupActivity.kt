@@ -21,9 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.R
@@ -107,32 +105,40 @@ class StartupActivity : FragmentActivity() {
 		applyTheme()
 	}
 
-	private fun onPermissionsGranted() = sessionRepository.state
-		.flowWithLifecycle(lifecycle, Lifecycle.State.RESUMED)
-		.filter { it == SessionRepositoryState.READY }
-		.map { sessionRepository.currentSession.value }
-		.distinctUntilChanged()
-		.onEach { session ->
-			if (session != null) {
-				Timber.i("Found a session in the session repository, waiting for the currentUser in the application class.")
-
-				showSplash()
-
-				val currentUser = userRepository.currentUser.first { it != null }
-				Timber.i("CurrentUser changed to ${currentUser?.id} while waiting for startup.")
-
-				lifecycleScope.launch {
-					openNextActivity()
-				}
-			} else {
-				// Clear audio queue in case left over from last run
-				mediaManager.clearAudioQueue()
-
-				val server = startupViewModel.getLastServer()
-				if (server != null) showServer(server.id)
-				else showServerSelection()
+	private fun onPermissionsGranted() {
+		lifecycleScope.launch {
+			withContext(Dispatchers.IO) {
+				sessionRepository.restoreSession(destroyOnly = false)
 			}
-		}.launchIn(lifecycleScope)
+
+			sessionRepository.state
+				.flowWithLifecycle(lifecycle, Lifecycle.State.RESUMED)
+				.filter { it == SessionRepositoryState.READY }
+				.map { sessionRepository.currentSession.value }
+				.distinctUntilChanged()
+				.collect { session ->
+					if (session != null) {
+						Timber.i("Found a session in the session repository, waiting for the currentUser in the application class.")
+
+						showSplash()
+
+						val currentUser = userRepository.currentUser.first { it != null }
+						Timber.i("CurrentUser changed to ${currentUser?.id} while waiting for startup.")
+
+						lifecycleScope.launch {
+							openNextActivity()
+						}
+					} else {
+						// Clear audio queue in case left over from last run
+						mediaManager.clearAudioQueue()
+
+						val server = startupViewModel.getLastServer()
+						if (server != null) showServer(server.id)
+						else showServerSelection()
+					}
+				}
+		}
+	}
 
 	private suspend fun openNextActivity() {
 		val itemId = when {
